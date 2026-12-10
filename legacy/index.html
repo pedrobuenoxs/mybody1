@@ -469,7 +469,7 @@
 </style>
 </head>
 <body>
-<span class="vtag" style="z-index:80">versão 41</span>
+<span class="vtag" style="z-index:80">versão 42</span>
 <noscript><div style="position:fixed;inset:0;background:#fff;z-index:999;padding:40px 24px;font-family:sans-serif;color:#1c2130">
 <h2 style="margin-bottom:10px">O MYBODY não conseguiu iniciar</h2>
 <p style="line-height:1.5;color:#6b7286">Este visualizador não executa aplicativos. Extraia o arquivo do ZIP e abra o <b>index.html</b> no Chrome ou Safari — ou acesse pelo link do app publicado.</p>
@@ -5375,7 +5375,19 @@ window.addEventListener('error',function(e){
 
   /* ---------- HOME ---------- */
   function initials(n){var p=n.trim().split(/\s+/);return ((p[0][0]||'')+(p[1]?p[1][0]:'')).toUpperCase();}
-  function allEntries(){var a=[];for(var k in SYS){SYS[k].log.forEach(function(e){a.push({id:k,fr:SYS[k].fr,status:SYS[k].status,date:e.date,ts:e.ts||0,value:e.value});});}a.sort(function(x,y){return y.ts-x.ts;});return a;}
+  function allEntries(){var a=[];
+    for(var k in SYS){
+      (SYS[k].log||[]).forEach(function(e){a.push({id:k,fr:SYS[k].fr,status:SYS[k].status,date:e.date,ts:e.ts||0,value:e.value});});
+      /* as avaliacoes calculadas tambem sao registros do sistema; sem isto a
+         linha do tempo ficava vazia mesmo com o prontuario cheio */
+      (SYS[k].fis||[]).forEach(function(h){
+        if(!h||!h.out||!h.out.principal)return;
+        var P=h.out.principal;
+        a.push({id:k,fr:SYS[k].fr,status:SYS[k].status,date:h.date||'',ts:h.ts||0,
+                value:(P.rot?P.rot+': ':'')+P.val+(P.un?' '+P.un:'')});
+      });
+    }
+    a.sort(function(x,y){return y.ts-x.ts;});return a;}
 
   function renderImc(){
     var p=profile||{}; var v=calcImc(p);
@@ -5398,7 +5410,26 @@ window.addEventListener('error',function(e){
   }
 
   var selectedChart=null;
-  function numLog(id){return SYS[id].log.map(function(e){var m=String(e.value).match(/-?\d+(?:[.,]\d+)?/);return m?{ts:e.ts||0,v:parseFloat(m[0].replace(',','.')),label:e.value,date:e.date}:null;}).filter(Boolean).sort(function(a,b){return a.ts-b.ts;});}
+  /* O grafico lia so SYS[id].log — as anotacoes escritas a mao. As medicoes
+     estruturadas ficam em SYS[id].fis, e eram justamente essas que a analise
+     longitudinal usava. Dava uma tela que se contradizia: em cima "a TFG cai
+     34 mL/min por ano pela reta dos 4 registros", logo abaixo "nenhuma medicao
+     numerica ainda". Agora a serie estruturada vem primeiro.
+     Nao misturo as duas: o log pode guardar outra grandeza (creatinina escrita
+     na mao) e a serie do fis guarda a calculada (TFG). Duas unidades na mesma
+     linha seria um grafico errado. */
+  function numLog(id){
+    var S=SYS[id]||{};
+    var f=(S.fis||[]).filter(function(h){return h&&h.out&&h.out.serie!=null&&!isNaN(h.out.serie);})
+      .map(function(h){
+        var P=h.out.principal||{};
+        return {ts:h.ts||0,v:parseFloat(h.out.serie),
+                label:(P.val!=null?(P.val+(P.un?' '+P.un:'')):String(h.out.serie)),
+                date:h.date||'',rot:h.out.serieRot||''};
+      }).sort(function(a,b){return a.ts-b.ts;});
+    if(f.length)return f;
+    return (S.log||[]).map(function(e){var m=String(e.value).match(/-?\d+(?:[.,]\d+)?/);return m?{ts:e.ts||0,v:parseFloat(m[0].replace(',','.')),label:e.value,date:e.date,rot:''}:null;}).filter(Boolean).sort(function(a,b){return a.ts-b.ts;});
+  }
   function chartSvg(pts){
     var W=320,H=150,x0=30,x1=W-12,y0=14,y1=H-26,col='#e10600';
     var vals=pts.map(function(p){return p.v;});var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);if(mn===mx){mn-=1;mx+=1;}
@@ -5418,7 +5449,7 @@ window.addEventListener('error',function(e){
   }
   function drawChart(id){
     if(!id){el('chartTitle').textContent='';el('chart').innerHTML='<div class="chartempty">Registre medições com números (ex.: pressão, peso, TSH) para ver a evolução aqui.</div>';return;}
-    var pts=numLog(id);el('chartTitle').textContent=SYS[id].fr;
+    var pts=numLog(id);el('chartTitle').textContent=(pts.length&&pts[0].rot)?pts[0].rot:SYS[id].fr;
     if(pts.length<2){el('chart').innerHTML='<div class="chartempty">'+(pts.length?('Só há um valor numérico ('+esc(pts[0].label)+'). Registre mais para ver a linha.'):'Sem dados numéricos ainda.')+'</div>';return;}
     el('chart').innerHTML=chartSvg(pts);
   }
@@ -6881,7 +6912,7 @@ window.addEventListener('error',function(e){
     addBody(hbody,P);linearizeMats(hbody);hZoom=9.6*(P.scale||1);
     loadInto(hbody,P,true,function(ok,info){
       var vt=document.querySelector('.vtag');
-      if(ok){clearGroup(hbody);hbody.add(info.root);homeRoot=info.root;hMixer=info.mixer;hZoom=9.6;if(vt)vt.textContent='versão 41 · corpo anatômico ✓';}
+      if(ok){clearGroup(hbody);hbody.add(info.root);homeRoot=info.root;hMixer=info.mixer;hZoom=9.6;if(vt)vt.textContent='versão 42 · corpo anatômico ✓';}
       else if(vt)vt.textContent='versão 41 · avatar reserva (modelo não carregou)';
     });
   }

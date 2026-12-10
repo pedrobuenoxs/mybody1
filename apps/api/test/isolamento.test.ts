@@ -7,7 +7,7 @@ import type { Env } from "../src/env";
    paciente do outro, e sem sessao nada abre. Se este teste quebrar,
    nao publique. */
 
-const BASE = "http://mybody.test";
+const BASE = "https://mybody.test";
 
 function chama(caminho: string, op: RequestInit & { cookie?: string } = {}, extraEnv: Partial<Env> = {}) {
   const h = new Headers(op.headers);
@@ -72,6 +72,14 @@ describe("isolamento entre medicos", () => {
   it("cookie inventado nao abre", async () => {
     const r = await chama("/api/dados/pacientes", { cookie: "better-auth.session_token=inventado" });
     expect(r.status).toBe(401);
+  });
+});
+
+describe("https", () => {
+  it("http vira https (dado de saude nao trafega aberto)", async () => {
+    const r = await app.fetch(new Request("http://mybody.test/api/dados/pacientes"), env as unknown as Env);
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe("https://mybody.test/api/dados/pacientes");
   });
 });
 

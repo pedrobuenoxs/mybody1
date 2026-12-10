@@ -9,6 +9,17 @@ const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 const LIMITE = 5 * 1024 * 1024; // 5 MB por gravacao
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 
+/* Dado de saude nunca trafega sem criptografia: http vira https. */
+app.use("*", async (c, next) => {
+  const u = new URL(c.req.url);
+  if (u.protocol === "http:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") {
+    u.protocol = "https:";
+    return c.redirect(u.toString(), 301);
+  }
+  await next();
+  c.header("Strict-Transport-Security", "max-age=31536000");
+});
+
 /* Fase 1: o app e o antigo, servido em /legacy/. */
 app.get("/", (c) => c.redirect("/legacy/", 302));
 
@@ -76,6 +87,9 @@ app.delete("/api/dados/pacientes/:id", async (c) => {
   await dadosDo(c.env, c.get("dono")).apagarPaciente(id);
   return c.json({ ok: true });
 });
+
+/* todo o resto: arquivos do site (app antigo, modelos 3D) */
+app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 /* erro: mensagem generica; nunca registrar corpo de pedido (dado de paciente) */
 app.onError((err, c) => {

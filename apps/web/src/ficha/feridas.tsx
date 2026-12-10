@@ -49,7 +49,7 @@ import {
 } from "@mybody/clinical";
 import type { PeleProps } from "./feridas-pele";
 import { useFicha } from "./FichaContexto";
-import { lePerfil } from "./chaves";
+import { comPaciente, lePerfil } from "./chaves";
 import { Grafico } from "./corpo-desenhos";
 import {
   CHAVE_ACHADOS,
@@ -725,8 +725,8 @@ function FolhaDor(p: PropsAchado) {
             ))}
           </div>
           {u.irradia && <div className="fisent">Irradia para {u.irradia}</div>}
-          {D && <div className="fisrisk">{dorTextoDelta(D)}</div>}
-          {dorNeuro(u) && <div className="fisrisk">{DOR_TEXTO_NEURO}</div>}
+          {D && <div className="fisrisk">{comPaciente(dorTextoDelta(D))}</div>}
+          {dorNeuro(u) && <div className="fisrisk">{comPaciente(DOR_TEXTO_NEURO)}</div>}
         </div>
       ) : (
         <p className="note">{medico ? "Sem registro ainda. Registre o primeiro abaixo." : "Sem registro ainda."}</p>
@@ -779,7 +779,7 @@ function FolhaDor(p: PropsAchado) {
 
       {DOR_NOTAS.map((n, i) => (
         <div className="fisnota" key={i}>
-          {n}
+          {comPaciente(n)}
         </div>
       ))}
       <div className="fisfonte">{DOR_FONTE}</div>

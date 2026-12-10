@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { FISIO, analiseLongitudinal, type Sistemas as SistemasClinicos } from "@mybody/clinical";
 import { useFicha } from "../FichaContexto";
-import { SISTEMAS, leSistemas, type Sistema } from "../chaves";
+import { comPaciente, SISTEMAS, leSistemas, type Sistema } from "../chaves";
 import { leHumor, moodColor } from "../diario-humor";
 import { GraficoSvg, numLog, registros } from "../evolucao-grafico";
 import { HEX_ESTADO } from "../resumo-estado";
@@ -72,7 +72,7 @@ export function Achados({ sys, medico, max }: { sys: ReturnType<typeof leSistema
             {a.quando && <span className="evo-quando">{a.quando}</span>}
           </div>
           <div className="evo-conta">{a.conta}</div>
-          {a.nota && <div className="evo-nota">{a.nota}</div>}
+          {a.nota && <div className="evo-nota">{comPaciente(a.nota)}</div>}
           {a.fonte && <div className="evo-fonte">{a.fonte}</div>}
         </div>
       ))}

@@ -102,3 +102,8 @@ export function idadeDe(p: Perfil | null, n = new Date()): number | null {
 export function hojeBR(d = new Date()): string {
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
+
+/* So na tela: os textos de @mybody/clinical dizem "doente" (iguais ao app
+   antigo, comparados nos testes de paridade). Para o leitor brasileiro,
+   "paciente". Muda so a palavra, nunca numero ou corte. */
+export const comPaciente = (t: string) => t.replace(/\bdoente(s?)\b/g, "paciente$1");

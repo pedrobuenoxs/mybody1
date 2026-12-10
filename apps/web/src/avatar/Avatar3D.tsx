@@ -45,7 +45,19 @@ const TOQUE_PX = 7; /* abaixo disto e toque; acima, e giro (igual ao app antigo)
 
 const reduzMovimento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function Avatar3D({ dados }: { dados: DadosDoAvatar }) {
+/* escolhido / aoEscolher (opcionais): quem usa controla o sistema escolhido
+   (a ficha abre a folha do sistema). Sem eles, o avatar guarda sozinho. */
+export default function Avatar3D({
+  dados,
+  escolhido: escolhidoFora,
+  aoEscolher,
+  aviso = "Carregando seu corpo…",
+}: {
+  dados: DadosDoAvatar;
+  escolhido?: Sistema | null;
+  aoEscolher?: (id: Sistema | null) => void;
+  aviso?: string;
+}) {
   const { perfil, estados } = dados;
   const chave = corpoChave(perfil);
   const anos = idade(perfil);
@@ -55,7 +67,8 @@ export default function Avatar3D({ dados }: { dados: DadosDoAvatar }) {
   const vida = useMemo(() => novaVida(respDaIdade(anos)), [anos]);
 
   const [vestido, setVestido] = useState(false);
-  const [escolhido, setEscolhido] = useState<Sistema | null>(null);
+  const [escolhidoAqui, setEscolhidoAqui] = useState<Sistema | null>(null);
+  const escolhido = aoEscolher ? (escolhidoFora ?? null) : escolhidoAqui;
   const [pronto, setPronto] = useState(false);
   const [visivel, setVisivel] = useState(true);
   const gesto = useRef<Gesto>({ rotY: 0.35, rotX: 0, zoom: ZOOM, movido: 0, ocioso: 0, arrastando: false });
@@ -137,7 +150,8 @@ export default function Avatar3D({ dados }: { dados: DadosDoAvatar }) {
 
   const toque = () => gesto.current.movido < TOQUE_PX;
   const escolhe = (id: Sistema | null) => {
-    setEscolhido(id);
+    if (aoEscolher) aoEscolher(id);
+    else setEscolhidoAqui(id);
     gesto.current.ocioso = 0;
   };
 
@@ -175,7 +189,7 @@ export default function Avatar3D({ dados }: { dados: DadosDoAvatar }) {
           </Controle>
           <Piso />
         </Canvas>
-        {!pronto && <div className="palco-aviso">Carregando seu corpo…</div>}
+        {!pronto && <div className="palco-aviso">{aviso}</div>}
         <div className="palco-modo" role="group" aria-label="Como ver o corpo">
           <button type="button" className={vestido ? "" : "on"} onClick={() => setVestido(false)}>
             Órgãos

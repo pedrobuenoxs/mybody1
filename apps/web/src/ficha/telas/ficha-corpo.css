@@ -1,0 +1,88 @@
+/* Aba Corpo da ficha: o avatar e a folha de cada sistema.
+   Medidas e cores da folha do app antigo (legacy/index.html, CSS .sheet,
+   .shead, .fis*, .sseg, .slog, .sform), com as variaveis de estilo.css.
+   Campos com 16px (o antigo usava 15): no iPhone, menos que 16 da zoom ao tocar. */
+
+.corpo-aba { display: flex; flex-direction: column; gap: 10px; }
+.corpo-dica { text-align: center; }
+
+/* a folha: sobe de baixo, ocupa ate 74% da altura, rola por dentro */
+.corpo-folha {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  max-width: 760px; margin: 0 auto; max-height: 74dvh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surf); color: var(--txt);
+  border-radius: 22px 22px 0 0; box-shadow: 0 -8px 40px rgba(20, 30, 40, 0.16);
+  padding: 8px 18px calc(20px + env(safe-area-inset-bottom));
+  animation: corpo-sobe 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes corpo-sobe { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .corpo-folha { animation: none; } }
+
+.corpo-folha .grab { width: 38px; height: 4px; border-radius: 99px; background: #dfe1e6; margin: 6px auto 12px; }
+.corpo-folha .shead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.corpo-folha .shead-nome { display: flex; align-items: center; gap: 10px; }
+.corpo-folha .shead-dir { display: flex; align-items: center; gap: 8px; }
+.corpo-folha svg.shico { width: 30px; height: 30px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.corpo-folha .fr { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.corpo-folha .tech { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.corpo-folha .pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+.corpo-folha .sclose { background: none; border: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 2px 4px; }
+.corpo-folha .note { font-size: 14px; line-height: 1.5; color: #33454d; margin: 12px 0 4px; }
+.corpo-folha .seclab { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+
+/* resultado da ultima avaliacao */
+.corpo-folha .fispanel { background: #f7f9fc; border: 1px solid #e4e8ef; border-radius: 16px; padding: 14px 15px; margin-top: 4px; }
+.corpo-folha .fisbig { display: flex; align-items: baseline; gap: 8px; }
+.corpo-folha .fisbig .v { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.corpo-folha .fisbig .u { font-size: 12px; color: var(--muted); }
+.corpo-folha .fisrot { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.corpo-folha .fistags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 11px; }
+.corpo-folha .fistag { display: inline-flex; align-items: baseline; gap: 5px; background: #fff; border: 1px solid #e2e6ec; border-radius: 9px; padding: 5px 9px; font-size: 12px; }
+.corpo-folha .fistag b { font-weight: 700; }
+.corpo-folha .fistag span { color: var(--muted); font-size: 11px; }
+.corpo-folha .fisrisk { margin-top: 9px; font-size: 12.5px; font-weight: 600; }
+.corpo-folha .fisent { margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.corpo-folha .fisconta { margin-top: 10px; }
+.corpo-folha .fisconta summary { font-size: 11.5px; color: var(--red-deep); cursor: pointer; list-style: none; }
+.corpo-folha .fisconta summary::-webkit-details-marker { display: none; }
+.corpo-folha .fisconta summary::before { content: "▸ "; }
+.corpo-folha .fisconta[open] summary::before { content: "▾ "; }
+.corpo-folha .fisconta .c { margin-top: 8px; font-size: 11px; line-height: 1.7; color: #44525b; background: #fff; border: 1px solid #e6eaf0; border-radius: 10px; padding: 10px 11px; word-break: break-word; }
+.corpo-folha .fisnota { margin-top: 9px; font-size: 11.5px; color: var(--muted); line-height: 1.55; padding-left: 13px; position: relative; }
+.corpo-folha .fisnota::before { content: "•"; position: absolute; left: 2px; color: #b9c3ca; }
+.corpo-folha .fisfonte { margin-top: 9px; font-size: 10.5px; color: #8b98a0; line-height: 1.5; }
+.corpo-folha .fischart { background: #fff; border: 1px solid #e6eaf0; border-radius: 14px; padding: 10px 8px 4px; margin-top: 10px; }
+.corpo-folha .fischartrot { font-size: 11px; color: var(--muted); padding: 0 4px 6px; }
+
+/* formulario da avaliacao */
+.corpo-folha .fisin { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.corpo-folha .fisin label { flex: 1; display: block; font-size: 13px; color: #44525b; }
+.corpo-folha .fisin .un { font-size: 11.5px; color: #8b98a0; width: 72px; text-align: right; }
+.corpo-folha .fisin input { width: 98px; flex: none; border-radius: 11px; padding: 10px 11px; font-size: 16px; }
+.corpo-folha .fisop { margin: 10px 0; }
+.corpo-folha .fisop-rot { display: block; font-size: 13px; color: #5a6472; margin-bottom: 6px; }
+.corpo-folha .fisseg { display: flex; gap: 6px; flex-wrap: wrap; }
+.corpo-folha .fisseg button { flex: 1; min-width: 92px; padding: 9px 6px; border: 1px solid #dfe4ea; background: #fff; border-radius: 10px; font-size: 13px; color: #39414d; }
+.corpo-folha .fisseg button.on { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+.corpo-folha .fisseg.col { flex-direction: column; }
+.corpo-folha .fisseg.col button { text-align: left; min-width: 0; }
+.corpo-folha .fiserr { margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: #8d2b24; background: #fdeceb; border: 1px solid #f6cfcc; border-radius: 11px; padding: 10px 12px; }
+.corpo-folha .fisman { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.corpo-folha .fisman button { background: none; border: none; padding: 0; font-family: inherit; font-size: 11.5px; color: var(--red-deep); text-decoration: underline; }
+
+/* estado na mao */
+.corpo-folha .sseg { display: flex; gap: 6px; flex-wrap: wrap; }
+.corpo-folha .sseg button { flex: 1; min-width: 62px; background: #fff; border: 1px solid #e2e4e9; border-radius: 11px; padding: 9px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.corpo-folha .sseg button.on { color: #fff; background: var(--c); border-color: var(--c); }
+
+/* registros */
+.corpo-folha .slog { list-style: none; padding: 0; }
+.corpo-folha .slog li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #eef0f3; font-size: 14px; }
+.corpo-folha .slog li .d { color: var(--muted); font-size: 12px; }
+.corpo-folha .slog .empty { color: var(--muted); font-size: 13px; padding: 8px 0; border: none; }
+.corpo-folha .slog-dir { display: flex; align-items: center; gap: 8px; }
+.corpo-folha .del { background: none; border: none; color: #c2c0b8; font-size: 17px; line-height: 1; padding: 0 2px; }
+.corpo-folha .sform { display: flex; gap: 8px; margin-top: 12px; }
+.corpo-folha .sform input { flex: 1; min-width: 0; border-radius: 12px; padding: 11px 13px; font-size: 16px; }
+.corpo-folha .sbtn { border: none; border-radius: 12px; padding: 11px 16px; font-size: 14px; font-weight: 600; background: var(--red); color: #fff; }
+.corpo-folha .sbtn.cheio { flex: 1; }

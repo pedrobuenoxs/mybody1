@@ -5,7 +5,7 @@ Status markers: `[ ]` todo, `[~]` in progress, `[x]` done.
 ## Phase 0: agent setup  `[x]`
 - CLAUDE.md, docs, specialist agents.
 
-## Phase 1: legacy runs on Cloudflare  `[x]` (live 2026-12-09)
+## Phase 1: legacy runs on Cloudflare  `[x]` (2026-12-09, superseded by 1b)
 Goal: the current app, unchanged for the doctor, served by our Worker with
 Firebase replaced by D1 + Better Auth.
 
@@ -26,6 +26,21 @@ Firebase replaced by D1 + Better Auth.
 
 Done when: login, multiple patients, editing, reload, a second device and
 the restore from backup all work on the deployed URL.
+
+## Phase 1b: patient and doctor accounts  `[x]`
+See `docs/PRODUCT.md`. Sign-up as patient or doctor, doctor code, doctor
+adds patient by email (activation link), patient links by code, pending
+requests, React login screens. The legacy app is no longer served (2026-12-10):
+it lives in `legacy/` as the reference for porting, and its D1 tables were
+dropped (`0003_sem_prontuario_antigo.sql`).
+
+## Next: the patient's record in the new app  `[ ]`
+- [ ] per-patient clinical data in D1 (owned by the patient, readable by
+      linked doctors, clinical sections writable by doctors only)
+- [ ] patient home: avatar (R3F) colored by their own systems
+- [ ] doctor: open a patient, record exams / medications / consultations
+- [ ] patient: daily data and vital signs; later smartwatch import
+- [ ] decide what to do with the legacy doctor-only records
 
 ## Phase 2: clinical logic as a tested package  `[ ]`
 - [ ] `packages/clinical`: port 7901–8409 and 5429–5566 to TS, one

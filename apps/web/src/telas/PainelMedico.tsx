@@ -48,9 +48,6 @@ export function PainelMedico({ eu }: { eu: Eu }) {
         </div>
       </section>
 
-      <a className="link cinza" href="/legacy/">
-        Abrir o prontuário antigo
-      </a>
     </>
   );
 }

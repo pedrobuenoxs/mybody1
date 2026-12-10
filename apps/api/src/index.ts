@@ -1,15 +1,11 @@
 import { Hono } from "hono";
 import { criaAuth } from "./auth";
 import { contas, ErroConta } from "./contas";
-import { dadosDo } from "./db";
 import type { Env } from "./env";
 
 type Sessao = { id: string; name: string; email: string; papel?: string };
 type Vars = { dono: string; usuario: Sessao };
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
-
-const LIMITE = 5 * 1024 * 1024; // 5 MB por gravacao
-const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 
 /* Dado de saude nunca trafega sem criptografia: http vira https. */
 app.use("*", async (c, next) => {
@@ -64,7 +60,6 @@ app.use("/api/meus-medicos/*", exigeSessao, exigePapel("paciente"));
 app.use("/api/meus-medicos", exigeSessao, exigePapel("paciente"));
 app.use("/api/meus-pacientes/*", exigeSessao, exigePapel("medico"));
 app.use("/api/meus-pacientes", exigeSessao, exigePapel("medico"));
-app.use("/api/dados/*", exigeSessao, exigePapel("medico"));
 
 app.get("/api/eu", async (c) => c.json(await contas(c.env).eu(c.get("usuario"))));
 
@@ -98,60 +93,10 @@ app.delete("/api/meus-pacientes/:id", async (c) => {
   return c.json({ ok: true });
 });
 
-/* ---- prontuario antigo (/legacy/), so para medicos ---- */
-async function corpo(req: Request): Promise<{ dados: Record<string, unknown>; merge: boolean } | null> {
-  const txt = await req.text();
-  if (txt.length > LIMITE) return null;
-  let o: { dados?: unknown; merge?: unknown };
-  try {
-    o = JSON.parse(txt);
-  } catch {
-    return null;
-  }
-  if (!o || typeof o.dados !== "object" || o.dados === null || Array.isArray(o.dados)) return null;
-  return { dados: o.dados as Record<string, unknown>, merge: o.merge === true };
-}
-
-app.get("/api/dados/registro", async (c) => {
-  const d = await dadosDo(c.env, c.get("dono")).lerRegistro();
-  return c.json({ existe: d !== null, dados: d });
-});
-app.put("/api/dados/registro", async (c) => {
-  const b = await corpo(c.req.raw);
-  if (!b) return c.json({ erro: "pedido-invalido" }, 400);
-  await dadosDo(c.env, c.get("dono")).gravarRegistro(b.dados, b.merge);
-  return c.json({ ok: true });
-});
-app.delete("/api/dados/registro", async (c) => {
-  await dadosDo(c.env, c.get("dono")).apagarDados();
-  return c.json({ ok: true });
-});
-app.delete("/api/dados/conta", async (c) => {
-  await dadosDo(c.env, c.get("dono")).apagarConta();
-  return c.json({ ok: true });
-});
-app.get("/api/dados/pacientes", async (c) => {
-  return c.json(await dadosDo(c.env, c.get("dono")).listarPacientes());
-});
-app.put("/api/dados/pacientes/:id", async (c) => {
-  const id = c.req.param("id") ?? "";
-  if (!ID_OK.test(id)) return c.json({ erro: "id-invalido" }, 400);
-  const b = await corpo(c.req.raw);
-  if (!b) return c.json({ erro: "pedido-invalido" }, 400);
-  await dadosDo(c.env, c.get("dono")).gravarPaciente(id, b.dados, b.merge);
-  return c.json({ ok: true });
-});
-app.delete("/api/dados/pacientes/:id", async (c) => {
-  const id = c.req.param("id") ?? "";
-  if (!ID_OK.test(id)) return c.json({ erro: "id-invalido" }, 400);
-  await dadosDo(c.env, c.get("dono")).apagarPaciente(id);
-  return c.json({ ok: true });
-});
-
 /* API que nao existe: 404 de verdade, nao a pagina do app */
 app.all("/api/*", (c) => c.json({ erro: "nao-encontrado" }, 404));
 
-/* todo o resto: o app (React), o prontuario antigo e os modelos 3D */
+/* todo o resto: o app (React) */
 app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 /* erro: mensagem generica; nunca registrar corpo de pedido (dado de paciente) */

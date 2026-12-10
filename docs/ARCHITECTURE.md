@@ -1,87 +1,73 @@
-# Architecture (target)
+# Architecture
 
 ```
- browser (phone, bedside)                     Cloudflare
- ┌──────────────────────────────┐            ┌───────────────────────────────┐
- │ React SPA (apps/web)         │  /api/*    │ Worker (apps/api, Hono)       │
- │  - R3F avatar                │ ─────────► │  /api/auth/*  Better Auth     │
- │  - clinical (packages/…)     │            │  /api/sync    patient bundles │
- │  - localStorage / IndexedDB  │ ◄───────── │  /api/health                  │
- │    = source of truth         │            │  static assets: SPA + /legacy │
- └──────────────────────────────┘            │  D1: auth + patient tables    │
-                                             │  R2 (later): photos, PDFs     │
-                                             └───────────────────────────────┘
+ phone browser                                Cloudflare (one Worker)
+ ┌──────────────────────────────┐            ┌────────────────────────────────┐
+ │ React SPA (apps/web)         │  /api/*    │ Hono (apps/api/src/index.ts)   │
+ │  login, patient / doctor     │ ─────────► │  /api/auth/*   Better Auth     │
+ │  screens                     │            │  /api/eu, /api/meus-*,         │
+ │                              │ ◄───────── │  /api/medicos, /api/convites   │
+ └──────────────────────────────┘            │  everything else: SPA assets   │
+                                             │  D1 "mybody" (region ENAM)     │
+                                             └────────────────────────────────┘
 ```
 
-One Worker serves both the static assets and the API, so there is one
-origin and no CORS. Better Auth uses same-origin session cookies.
+One Worker serves the API and the SPA, so there is one origin, no CORS, and
+same-origin session cookies. `run_worker_first: true` so every request goes
+through the HTTPS redirect and HSTS header first.
 
 ## Why these choices
 
-- **Vite SPA, not Next.js**: the app is almost entirely client-side (WebGL,
-  offline, local storage). SSR adds build and runtime weight with little
-  gain. Static assets on a Worker are free and fast.
-- **Hono**: small and Workers-native. Better Auth mounts as a single handler.
-- **D1**: SQLite bound to the Worker, nothing else to run or pay for.
-  Chosen over the author's Supabase plan to keep one vendor and fewer
-  moving parts for a non-technical maintainer. Trade-off: **no South
-  American location**; the database is in ENAM (eastern North America, the
-  closest). The privacy notice in the app says the data is outside Brazil.
-- **Better Auth**: email + password in our own D1, no third-party identity
-  provider. Sign-up is enforced on the server: only the first account can be
-  created, unless `ALLOW_SIGNUP="true"`. No password-reset email yet (no
-  email provider); the app says so.
+- **Vite SPA, not Next.js**: the app is client-side (WebGL avatar, forms).
+  SSR adds weight with little gain.
+- **Hono**: small, Workers-native; Better Auth mounts as one handler.
+- **D1**: SQLite bound to the Worker; nothing else to run. Chosen over the
+  author's Supabase plan for one vendor and fewer moving parts. Trade-off:
+  **no South American region** (the DB is in ENAM); the privacy page says
+  the data is outside Brazil.
+- **Better Auth**: email + password in our own D1. Passwords use
+  PBKDF2-SHA256 (WebCrypto, `src/senha.ts`) instead of the default scrypt,
+  which can exceed the Workers free-plan CPU limit. No email provider yet,
+  so no password-reset email, and activation links are shared by the doctor.
 
 ## Data model (D1)
 
-Kept deliberately simple: it mirrors the legacy shape one to one
-(`apps/api/migrations/0001_inicio.sql`).
+Migrations live in `apps/api/migrations/`; never edit an applied one.
 
-- `user`, `session`, `account`, `verification`: Better Auth tables.
-  Passwords use PBKDF2-SHA256 (WebCrypto) instead of Better Auth's default
-  scrypt, which can exceed the Workers free-plan CPU limit.
-- `registro(dono, dados, atualizado)`: the doctor's patient list (what the
-  legacy kept in the Firestore user document).
-- `paciente(dono, id, dados, atualizado)`, PK `(dono, id)`: one JSON bundle
-  per patient with the legacy `SYNC_KEYS`. No 1 MiB document limit.
-- Later (Phase 2b), only if needed: a `medidas` table so longitudinal
-  queries can run in SQL.
+- `user`, `session`, `account`, `verification`: Better Auth. `user.papel`
+  is `paciente` (default) or `medico`.
+- `medico(user_id, codigo)`: the doctor's public 6-character code.
+- `vinculo(medico_id, paciente_id, status, criado_por, criado_em)`: the
+  consent record. **A doctor may see a patient's data only while an `ativo`
+  vinculo exists.** `pendente` means a doctor asked to follow a patient who
+  already had an account; it grants nothing until the patient accepts.
+- `convite(token_hash, paciente_id, medico_id, expira, usado_em)`:
+  activation links. Only the SHA-256 of the token is stored; 14-day expiry;
+  single use; activating invalidates the patient's other links.
 
-## Isolation rule
+A doctor-created patient is a `user` row with no `account` row (no
+password). The invite sets the password by inserting the Better Auth
+`account` row with our PBKDF2 hash.
 
-D1 has no row-level security. Isolation is enforced in code:
+Clinical data per patient is the next step (see `docs/PRODUCT.md` and
+`docs/MIGRATION-PLAN.md`).
 
-- Every patient-table query goes through `dadosDo(env, dono)` in
-  `apps/api/src/db.ts`, which always binds `dono = ?`. Raw `env.DB.prepare`
-  on patient tables outside that file is a review blocker.
-- `apps/api/test/isolamento.test.ts` signs in as doctor A and doctor B and
-  proves each sees, changes and deletes only their own patients, and that
-  no session (or a forged cookie) gets 401.
+## Access rules (enforced in code)
 
-## Sync protocol (Phase 1, live)
+D1 has no row-level security, so:
 
-The legacy app still believes it talks to Firebase. `mybody-api.js` imitates
-the few Firebase calls it makes and maps them to plain HTTP:
+- The user id always comes from the session (`exigeSessao`), never from the
+  request. Role routes are guarded by `exigePapel`.
+- All SQL for accounts and links lives in `apps/api/src/contas.ts`. Future
+  patient-data SQL must check the `vinculo` (doctor) or ownership (patient)
+  in the same query, inside one module, never ad hoc in routes.
+- `apps/api/test/contas.test.ts` proves: doctors only see linked patients,
+  pending requests give no access, invite links are single-use and
+  patient-specific, roles can't use each other's routes, no session or a
+  forged cookie gets 401, http redirects to https.
 
-| Legacy call | HTTP |
-|---|---|
-| `users/{uid}.get()` / `.set(x,{merge})` / `.delete()` | `GET` / `PUT` / `DELETE /api/dados/registro` |
-| `users/{uid}/pacientes.get()` | `GET /api/dados/pacientes` |
-| `pacientes/{id}.set(x,{merge})` / `.delete()` | `PUT` / `DELETE /api/dados/pacientes/:id` |
-| `user.delete()` | `DELETE /api/dados/conta` |
-| sign in / sign up / sign out / session | Better Auth under `/api/auth/*` |
+## The legacy app
 
-`PUT` bodies are `{dados, merge}`; `merge:true` uses SQLite `json_patch`,
-the same semantics as Firestore's `set(..., {merge:true})`. Errors come back
-with Firebase-style codes so the legacy `authMsg()` keeps working.
-
-Firestore queued failed writes and retried them; D1 does not. To keep
-"never lose a consultation", the legacy now (a) retries a failed push after
-30 s and when the browser comes back online, and (b) on login, re-pushes
-every patient whose local copy is ahead of the server.
-
-Offline login: the bridge caches the last user under `mybodyauth_user`, so
-the doctor gets in without signal and sync catches up later.
-
-Known limitation (from the author): two devices editing the same patient
-means the older one loses its edits. A per-key merge is a later item.
+`legacy/` holds the original single-file app and its 3D assets. It is
+**not served**: it is the reference for porting the avatar and the clinical
+calculations. See `docs/LEGACY-MAP.md`.

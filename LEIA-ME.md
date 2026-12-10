@@ -2,41 +2,43 @@
 
 Endereço: **https://mybody.pedrobuenoxs.com**
 
-## O que mudou
+## O que é agora
 
-O app é o mesmo que você conhece: mesmas telas, mesmos cálculos, mesmo
-avatar. Mudou só onde as fichas ficam guardadas.
+O MYBODY virou um app do paciente, compartilhado com os médicos dele:
 
-- **Antes:** Firebase (Google), com aquela configuração de domínios
-  autorizados que travava a entrada.
-- **Agora:** Cloudflare. Não tem nada para configurar: é abrir o endereço e
-  entrar.
+- **O paciente** entra no app, vê o próprio corpo (o avatar) e as
+  informações dele, e manda os dados do dia e os sinais vitais.
+- **O médico** acompanha os pacientes vinculados a ele e é **o único** que
+  registra exames, remédios e consultas. O paciente só vê.
+- Um paciente pode ter **mais de um médico**.
 
-## Primeiro acesso (uma vez só)
+Hoje já funcionam as **contas e o vínculo** entre paciente e médico. O
+avatar e a ficha clínica estão sendo trazidos do app antigo para o novo.
 
-1. Abra **https://mybody.pedrobuenoxs.com/legacy/?criar=1**
-2. Toque em "Não tenho conta ainda — criar conta".
-3. Use seu e-mail e uma senha de pelo menos 8 caracteres.
+## Contas
 
-**A primeira conta criada vira a dona do app.** Depois dela o cadastro
-fecha sozinho: ninguém mais consegue criar conta, nem com o `?criar=1`.
-
-## No dia a dia
-
-- Entre pelo endereço normal: https://mybody.pedrobuenoxs.com
-- No celular, use "Adicionar à tela inicial" para virar um ícone.
-- **Sem internet** o app continua funcionando. O que você registrar fica no
-  aparelho e sobe sozinho quando a conexão voltar.
-- Em outro aparelho, é só entrar com o mesmo e-mail e senha: os pacientes
-  aparecem.
+- **Médico:** abra o endereço, toque em "criar conta" e escolha
+  **Sou médico**. Você ganha um **código** (ex.: `K7M2QX`).
+- **Paciente:** cria a conta escolhendo **Sou paciente** e digita o código
+  do médico. O app mostra o nome do médico para ele conferir.
+- **Ou o médico cadastra o paciente** pelo e-mail. O app gera um link para
+  mandar pelo WhatsApp; o paciente abre, cria a senha, e pronto. Se o
+  paciente já tinha conta, recebe um pedido e aceita dentro do app.
+- O médico só vê os pacientes vinculados a ele. O paciente pode remover um
+  médico quando quiser.
 
 ## Cuidados
 
-- **Não edite o mesmo paciente em dois aparelhos ao mesmo tempo.** Vale a
-  última gravação, e a do outro aparelho se perde.
 - **Esqueceu a senha?** Ainda não existe troca por e-mail. Fale com o Pedro.
-- **Onde ficam os dados:** nos servidores da Cloudflare, nos Estados Unidos.
-  O aviso de privacidade do app já diz isso.
+- **Onde ficam os dados:** nos servidores da Cloudflare, fora do Brasil
+  (Estados Unidos). A página de privacidade do app diz isso.
+- No celular, use "Adicionar à tela inicial" para o app virar um ícone.
+
+## O app antigo
+
+O arquivo antigo (o `index.html` com o avatar) não está mais no ar. Ele
+continua guardado na pasta `legacy/` como base para trazer o avatar e os
+cálculos para o app novo.
 
 ## Para quem mexe no código
 

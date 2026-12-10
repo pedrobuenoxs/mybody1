@@ -197,6 +197,24 @@ describe("cada um no seu lado", () => {
     expect((await chama("/api/eu")).status).toBe(401);
   });
 
+  it("cookie inventado nao abre", async () => {
+    const r = await app.fetch(
+      new Request(BASE + "/api/meus-pacientes", { headers: { Cookie: "better-auth.session_token=inventado" } }),
+      env as unknown as Env,
+    );
+    expect(r.status).toBe(401);
+  });
+
+  it("http vira https (dado de saude nao trafega aberto)", async () => {
+    const r = await app.fetch(new Request("http://mybody.test/api/meus-pacientes"), env as unknown as Env);
+    expect(r.status).toBe(301);
+    expect(r.headers.get("location")).toBe("https://mybody.test/api/meus-pacientes");
+  });
+
+  it("rota de API que nao existe da 404, nao a pagina do app", async () => {
+    expect((await chama("/api/dados/pacientes")).status).toBe(404);
+  });
+
   it("paciente nao aceita pedido que nao existe", async () => {
     const m = await cria("medico");
     const p = await cria("paciente");

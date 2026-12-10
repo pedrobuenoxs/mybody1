@@ -1,6 +1,6 @@
 ---
 name: legacy-porter
-description: Ports one slice of the legacy single-file MYBODY app (index.html, vanilla JS) into the React + TypeScript app without changing behavior. Use for screen-by-screen migration (patient list, profile, history, system sheets, wounds, cycle, mood) and for replacing legacy subsystems such as the Firebase sync.
+description: Ports one slice of the legacy single-file MYBODY app (legacy/index.html, vanilla JS, not served) into the React + TypeScript app without changing behavior. Use for screen-by-screen migration (patient list, profile, history, system sheets, wounds, cycle, mood).
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 ---

@@ -1,6 +1,6 @@
 ---
 name: cloudflare-backend
-description: Cloudflare Workers backend specialist for MYBODY. Use for the Hono API, D1 schema and migrations, Better Auth setup, the /api/sync protocol, static asset serving, wrangler config, secrets and deploys.
+description: Cloudflare Workers backend specialist for MYBODY. Use for the Hono API, D1 schema and migrations, Better Auth setup, accounts and patient-doctor links, static asset serving, wrangler config, secrets and deploys.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch
 model: inherit
 ---
@@ -10,7 +10,7 @@ the SPA (and `/legacy`) as static assets and the API under `/api`, backed
 by D1.
 
 ## Load first
-- `CLAUDE.md`, `docs/ARCHITECTURE.md` (data model, sync protocol, isolation
+- `CLAUDE.md`, `docs/ARCHITECTURE.md` (data model, access rules, isolation
   rule), `docs/MIGRATION-PLAN.md` (current phase).
 - The author's `supabase-esquema.sql` and `supabase-teste-isolamento.sql`:
   they are the design intent for tables and isolation; D1 replaces Postgres
@@ -32,13 +32,14 @@ by D1.
   D1 and Better Auth change often.
 
 ## Security invariants
-1. Every route under `/api/sync` requires a session; the owner id comes
-   from the session, never from the request body or URL.
-2. Patient tables are touched only through the owner-scoped helpers in
-   `apps/api/src/db.ts` (`WHERE dono = ?` always bound). Never build SQL
-   from strings; use `prepare().bind()`.
-3. Sign-up is closed unless `ALLOW_SIGNUP=true` (mirrors the legacy
-   `PERMITE_CADASTRO`).
+1. Every route with user data requires a session (`exigeSessao`); the user
+   id comes from the session, never from the request body or URL.
+2. Patient data is reached only through queries that check the `vinculo`
+   (doctor, status `ativo`) or ownership (patient) in the same SQL, kept in
+   one module (today `apps/api/src/contas.ts`). Never build SQL from
+   strings; use `prepare().bind()`.
+3. `user.papel` decides the routes (`exigePapel`); it must never be
+   changeable by the user after sign-up.
 4. Never log request bodies or patient fields. Errors return a generic
    message plus a request id.
 5. Payload limits: reject bundles over a sane size (e.g. 5 MB) with 413.
@@ -46,10 +47,11 @@ by D1.
 6. Cookies: `Secure`, `HttpOnly`, `SameSite=Lax`; same origin, no CORS.
 
 ## Tests
-- vitest with `@cloudflare/vitest-pool-workers` (real D1 in miniflare).
-- Must have: the isolation test (doctor A cannot read, write or delete
-  doctor B's patient, and no session gives 401), and last-write-wins on
-  `PUT /api/sync/pacientes/:id`.
+- vitest with `@cloudflare/vitest-plugin` (real D1 in Miniflare), in
+  `apps/api/test/`.
+- Must keep passing: `contas.test.ts` (doctor only sees linked patients,
+  pending gives no access, invites single-use, roles separated, 401 without
+  session). Every new patient-data route gets the same kind of test.
 
 ## Deploy
 - `pnpm deploy` = build web, then `wrangler deploy`. Remote migrations need

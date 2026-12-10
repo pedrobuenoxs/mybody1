@@ -8,10 +8,12 @@
 /* o botao sobre o palco, abaixo de "Orgaos / Com roupa" */
 .fer-botao {
   position: absolute; top: 50px; right: 10px; z-index: 6;
-  width: 42px; height: 42px; border-radius: 50%; border: 1px solid #e3e7ed;
+  height: 42px; border-radius: 21px; border: 1px solid #e3e7ed; gap: 5px;
   background: #fff; color: #c2302b; display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 3px 12px rgba(16, 31, 42, 0.13); padding: 0;
+  box-shadow: 0 3px 12px rgba(16, 31, 42, 0.13); padding: 0 13px 0 10px;
 }
+/* o nome do botao, visivel: a gota sozinha nao dizia o que abre */
+.fer-botao .fer-rot { font: 700 13px/1 system-ui, sans-serif; color: var(--txt); white-space: nowrap; }
 .fer-botao svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
 .fer-botao span {
   position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px;

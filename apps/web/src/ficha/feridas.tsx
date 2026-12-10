@@ -158,13 +158,14 @@ export function useFeridas({ temCorpo, fechaSistema }: { temCorpo: boolean; fech
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3c2.5 3 4.5 5 4.5 8a4.5 4.5 0 0 1-9 0c0-3 2-5 4.5-8z" />
       </svg>
+      <b className="fer-rot">Feridas e dor</b>
       {abertos > 0 && <span>{abertos}</span>}
     </button>
   );
 
   const aviso = medico && marcando && (
     <div className="fer-marcar" role="status">
-      {erroMarcar || (marcando === "dor" ? "Toque onde dói" : "Toque na pele, onde está a lesão")}
+      {erroMarcar || (marcando === "dor" ? "Toque onde dói" : "Toque na pele, onde está a ferida")}
       <button type="button" onClick={() => setMarcando(null)}>
         cancelar
       </button>
@@ -211,12 +212,12 @@ function FolhaLista({
     .slice()
     .sort((x, y) => (x.fechado ? 1 : 0) - (y.fechado ? 1 : 0) || ((y.registros[0] || {}).ts || 0) - ((x.registros[0] || {}).ts || 0));
   return (
-    <div className="corpo-folha fer-folha" role="dialog" aria-label="Marcado no corpo">
+    <div className="corpo-folha fer-folha" role="dialog" aria-label="Feridas e dor">
       <div className="grab" />
       <div className="shead">
         <div>
-          <div className="fr">Marcado no corpo</div>
-          <div className="tech">Feridas e dor, acompanhadas no tempo</div>
+          <div className="fr">Feridas e dor</div>
+          <div className="tech">Acompanhadas no tempo</div>
         </div>
         <button type="button" className="sclose" onClick={fecha} aria-label="Fechar">
           ×
@@ -380,7 +381,7 @@ function Rodape({ a, muda, lista, fotos, gravaFotos }: PropsAchado & { fotos?: F
       if (x) x.fechado = x.fechado ? null : hojeIso();
     });
   const apaga = () => {
-    if (!window.confirm(ferida ? "Apagar esta lesão e todas as avaliações dela?" : "Apagar esta dor e todos os registros dela?")) return;
+    if (!window.confirm(ferida ? "Apagar esta ferida e todas as avaliações dela?" : "Apagar esta dor e todos os registros dela?")) return;
     if (fotos && gravaFotos) {
       const f = { ...fotos };
       let tirou = false;
@@ -396,7 +397,7 @@ function Rodape({ a, muda, lista, fotos, gravaFotos }: PropsAchado & { fotos?: F
   };
   return (
     <>
-      <div className="seclab">{ferida ? "A lesão" : "A dor"}</div>
+      <div className="seclab">{ferida ? "A ferida" : "A dor"}</div>
       <div className="fisop">
         <label className="fisop-rot" htmlFor="fa_tit">Nome</label>
         <input id="fa_tit" value={tit} onChange={(e) => setTit(e.target.value)} onBlur={() => tit.trim() !== (a.titulo || "") && salva({ titulo: tit })} />
@@ -503,7 +504,7 @@ function FolhaFerida(p: PropsAchado & { fotos: Fotos; gravaFotos: (f: Fotos) => 
       )}
       {serie.length > 1 && (
         <div className="fischart">
-          <div className="fischartrot">Área da lesão ao longo do tempo (cm²)</div>
+          <div className="fischartrot">Área da ferida ao longo do tempo (cm²)</div>
           <Grafico pts={serie} />
         </div>
       )}
@@ -564,7 +565,7 @@ function FolhaFerida(p: PropsAchado & { fotos: Fotos; gravaFotos: (f: Fotos) => 
       <div className="fisfonte">{FER_FONTE}</div>
 
       {medico && <Rodape {...p} />}
-      <Voltar lista={lista} rot="Todas as lesões" />
+      <Voltar lista={lista} rot="Voltar à lista" />
       {grande && (
         <button type="button" className="fer-grande" aria-label="Fechar a foto" onClick={() => setGrande(null)}>
           <img src={grande} alt="Foto da ferida" />
@@ -710,7 +711,7 @@ function FolhaDor(p: PropsAchado) {
           <div className="fistags">
             <span className="fistag">
               <b>{dorFaixa(u.nrs)}</b>
-              <span>rótulo de apoio</span>
+              <span>faixas 0 / 1-3 / 4-6 / 7-10 (corte sem consenso)</span>
             </span>
             {(u.carater || []).map((c) => (
               <span className="fistag" key={"c" + c}>
@@ -784,7 +785,7 @@ function FolhaDor(p: PropsAchado) {
       <div className="fisfonte">{DOR_FONTE}</div>
 
       {medico && <Rodape {...p} />}
-      <Voltar lista={lista} rot="Tudo que está marcado" />
+      <Voltar lista={lista} rot="Voltar à lista" />
     </div>
   );
 }

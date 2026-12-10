@@ -30,13 +30,21 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const sair = useCallback(async () => {
     await api.sair().catch(() => {});
     /* nada de ficha de paciente fica no aparelho depois de sair */
-    try {
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k?.startsWith("mybody_")) localStorage.removeItem(k);
+    for (const guardado of [localStorage, sessionStorage]) {
+      try {
+        for (let i = guardado.length - 1; i >= 0; i--) {
+          const k = guardado.key(i);
+          if (k?.startsWith("mybody_")) guardado.removeItem(k);
+        }
+      } catch {
+        /* navegador sem esse armazenamento: nada a limpar */
       }
+    }
+    /* anexos de exame que o app antigo guardava no aparelho */
+    try {
+      indexedDB.deleteDatabase("mybody_files");
     } catch {
-      /* navegador sem localStorage: nada a limpar */
+      /* sem IndexedDB */
     }
     setEu(null);
   }, []);

@@ -71,6 +71,7 @@ function NovoPaciente() {
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
+    if (email.trim() && !confirm(`Quem aceitar o convite enviado para ${email.trim()} passa a ser dono da ficha de ${nome.trim()}. Confira o e-mail.`)) return;
     setErro("");
     setOcupado(true);
     try {
@@ -188,6 +189,7 @@ function LinhaFicha({ p, convite, aoMudar }: { p: Ficha; convite?: MeusPacientes
           style={{ width: "100%", paddingLeft: 52 }}
           onSubmit={(e) => {
             e.preventDefault();
+            if (!confirm(`Quem aceitar o convite enviado para ${email.trim()} passa a ser dono da ficha de ${p.nome}. Confira o e-mail.`)) return;
             void roda(() => api.convidarParaFicha(p.id, email), "Convite enviado ✓").then(() => setConvidando(false));
           }}
         >

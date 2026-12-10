@@ -53,6 +53,19 @@ remenda("abertura", "reduce?700:2300", "window.MYBODY_PRONTUARIO?0:(reduce?700:2
 /* clima desligado: mandaria a localizacao do aparelho para um servico de fora */
 remenda("clima", "if(!navigator.geolocation){cb(null);return;}", "cb(null);return;");
 
+/* arquivos anexados aos exames (PDF/foto) ficariam so neste aparelho
+   (IndexedDB), sem ir para o servidor e sem ser apagados: desligado ate
+   os arquivos irem para o R2 */
+remenda("anexos", "var HASIDB=typeof indexedDB!=='undefined';", "var HASIDB=false;");
+
+/* A ficha aberta fica na memoria DESTA aba (sessionStorage), nao no
+   localStorage, que e um so para todas as abas: com duas fichas abertas
+   em duas abas, os dados de um paciente iam parar na ficha do outro.
+   O app antigo usa localStorage em ~60 lugares; troca todos. */
+const usos = html.split("localStorage").length - 1;
+if (usos < 50) throw new Error(`remendo "por aba": esperava ~60 usos de localStorage, achei ${usos}`);
+html = html.replaceAll("localStorage", "sessionStorage");
+
 rmSync(destino, { recursive: true, force: true });
 mkdirSync(destino, { recursive: true });
 writeFileSync(join(destino, "index.html"), html);

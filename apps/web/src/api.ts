@@ -57,6 +57,8 @@ export const api = {
   /* link do convite: o token vai no corpo, nunca na URL */
   lerConvite: (token: string) => pede<ConviteLido>("POST", "/api/convites/ler", { token }),
   aceitarConvitePeloLink: (token: string) => pede("POST", "/api/convites/aceitar", { token }),
+  /* "nao sou eu": o convite chegou a pessoa errada e deixa de valer */
+  recusarConvitePeloLink: (token: string) => pede("POST", "/api/convites/recusar", { token }),
 
   /* paciente */
   meusMedicos: () => pede<MeusMedicos>("GET", "/api/meus-medicos"),
@@ -90,7 +92,7 @@ const MENSAGENS: Record<string, string> = {
   "nome-longo": "Nome longo demais.",
   "codigo-nao-encontrado": "Não achei médico com esse código. Confira com o seu médico.",
   "convite-invalido": "Este convite não vale mais. Peça um novo ao seu médico.",
-  "convite-usado": "Este convite já foi usado. É só entrar com seu e-mail e senha.",
+  "convite-usado": "Este convite já foi usado. É só entrar com seu e-mail.",
   "convite-expirado": "Este convite expirou. Peça um novo ao seu médico.",
   "convite-de-outro-email": "Este convite é para outro e-mail. Saia desta conta e entre com o e-mail do convite.",
   "email-nao-confirmado": "Confirme seu e-mail antes de aceitar.",
@@ -99,6 +101,8 @@ const MENSAGENS: Record<string, string> = {
   "paciente-nao-encontrado": "Não achei esse paciente.",
   "ja-tem-conta": "Esse paciente já tem conta.",
   "limite-de-convites": "Você chegou ao limite de 30 convites por dia. Tente amanhã.",
+  "limite-de-fichas": "Você chegou ao limite de 200 fichas novas por dia. Tente amanhã.",
+  "grande-demais": "Dados grandes demais para salvar de uma vez.",
 };
 
 /* abre a ficha (o prontuario do app antigo, em /prontuario/) */

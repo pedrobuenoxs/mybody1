@@ -1,4 +1,5 @@
 import { Hono, type Context, type Next } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { criaAuth } from "./auth";
 import { contas, ErroConta } from "./contas";
 import { prontuario } from "./prontuario";
@@ -23,6 +24,8 @@ app.use("*", async (c, next) => {
   c.header("Strict-Transport-Security", "max-age=31536000");
   /* links com token (convite, senha) nao vazam para outros sites */
   c.header("Referrer-Policy", "no-referrer");
+  /* resposta da API (dado de saude) nao fica guardada no navegador */
+  if (u.pathname.startsWith("/api/")) c.header("Cache-Control", "no-store");
 });
 
 /* Rotas publicas e de senha: no maximo N pedidos por minuto por IP
@@ -70,6 +73,11 @@ app.get("/api/medicos/:codigo", async (c) => {
 });
 
 /* link do convite (o token vem no corpo, nunca na URL) */
+app.post("/api/convites/recusar", async (c) => {
+  const b = await corpo<{ token: string }>(c);
+  await contas(c.env, origem(c)).recusaPeloLink(String(b.token ?? ""));
+  return c.json({ ok: true });
+});
 app.post("/api/convites/ler", async (c) => {
   const b = await corpo<{ token: string }>(c);
   return c.json(await contas(c.env, origem(c)).leConvite(String(b.token ?? "")));
@@ -126,7 +134,14 @@ app.delete("/api/convites-recebidos/:id", async (c) => {
 app.get("/api/meus-pacientes", async (c) => c.json(await contas(c.env, origem(c)).meusPacientes(c.get("usuario").id)));
 const porMedico = limitaEmail(async (c) => "medico:" + c.get("usuario").id);
 /* nova ficha: nome, e e-mail se quiser convidar ja (o convite conta no limite de e-mails) */
-app.post("/api/meus-pacientes", async (c) => {
+const porMedicoFichas = async (c: C, next: Next) => {
+  if (c.env.LIMITE) {
+    const { success } = await c.env.LIMITE.limit({ key: "fichas:" + c.get("usuario").id });
+    if (!success) return c.json({ erro: "muitas-tentativas" }, 429);
+  }
+  await next();
+};
+app.post("/api/meus-pacientes", porMedicoFichas, async (c) => {
   const b = await corpo<{ nome: string; email: string }>(c);
   const email = String(b.email ?? "").trim();
   const cria = async () => c.json(await contas(c.env, origem(c)).novoPaciente(c.get("usuario"), String(b.nome ?? ""), email || undefined));
@@ -155,6 +170,8 @@ app.delete("/api/convites-enviados/:id", async (c) => {
 
 /* prontuario: medico com vinculo, ou o proprio paciente (decidido em prontuario.ts) */
 app.use("/api/prontuario/*", exigeSessao);
+/* 10 chaves de ate ~2 MB cada: 25 MB por pedido e mais que suficiente */
+app.put("/api/prontuario/*", bodyLimit({ maxSize: 25 * 1024 * 1024, onError: (c) => c.json({ erro: "grande-demais" }, 413) }));
 app.get("/api/prontuario/:id", async (c) => c.json(await prontuario(c.env).le(c.get("usuario"), c.req.param("id") ?? "")));
 app.put("/api/prontuario/:id", async (c) => {
   const b = await corpo<{ dados: unknown }>(c);

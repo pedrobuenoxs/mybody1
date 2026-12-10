@@ -66,11 +66,16 @@ export function prontuario(env: Env) {
       const agora = Date.now();
       const passos: D1PreparedStatement[] = [];
       let nome: string | null = null;
+      const ignoradas: string[] = [];
       for (const chave of CHAVES) {
         const valor = (dados as Record<string, unknown>)[chave];
         if (typeof valor !== "string") continue;
-        if (papel === "paciente" && !PACIENTE_ESCREVE.has(chave)) continue;
-        if (valor.length > MAX_VALOR) throw new ErroConta("grande-demais", 413);
+        if (papel === "paciente" && !PACIENTE_ESCREVE.has(chave)) {
+          ignoradas.push(chave);
+          continue;
+        }
+        /* em bytes: texto com acento ocupa mais que o numero de letras */
+        if (new TextEncoder().encode(valor).length > MAX_VALOR) throw new ErroConta("grande-demais", 413);
         passos.push(
           db
             .prepare(
@@ -94,7 +99,8 @@ export function prontuario(env: Env) {
       if (nome)
         passos.push(db.prepare("UPDATE paciente SET nome = ? WHERE id = ? AND user_id IS NULL").bind(nome, pacienteId));
       if (passos.length) await db.batch(passos);
-      return { ok: true };
+      /* o que o paciente tentou gravar e e so do medico: a tela avisa */
+      return { ok: true, ignoradas };
     },
   };
 }

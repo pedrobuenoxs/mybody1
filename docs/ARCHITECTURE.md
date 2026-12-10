@@ -96,16 +96,36 @@ Until the React port, a chart opens in the legacy app at
   once: load `ponte.js` instead of the old Firebase bridge, open the given
   chart directly (onboarding with the name pre-filled if it has no
   profile), "Pacientes" goes back to the new app, no local-mode bar, no
-  splash, **weather off** (it sent the device location to open-meteo).
-- `apps/web/prontuario/ponte.js` runs first: fetches `/api/prontuario/<id>`,
-  clears every `mybody_*` key on the device, puts the chart in the
-  legacy's local mode, and sends changed keys back with `PUT` (debounced,
-  retried with backoff, "Salvo ✓" badge). Going back clears the chart from
-  the device once saved; logging out clears it too.
+  splash, **weather off** (it sent the device location to open-meteo),
+  **exam attachments off** (`HASIDB=false`: they lived only in the
+  device's IndexedDB, never synced), and every `localStorage` use swapped
+  for `sessionStorage`, so each tab holds only its own chart (two charts
+  open in two tabs can't overwrite each other).
+- `apps/web/prontuario/ponte.js` runs first: clears every `mybody_*` key
+  (both storages) and the old attachments database, fetches
+  `/api/prontuario/<id>`, puts the chart in the legacy's local mode, and
+  sends changed keys back with `PUT` (debounced, retried with backoff).
+  The badge says "Salvo ✓" only after the server confirmed every key; a
+  401 asks to log in again and keeps the edits, a 413 says it is too big.
+  Closing the tab with unsaved edits asks first and tries a last
+  `keepalive` send. Going back waits for the save (or asks) and then
+  clears the chart from the tab. Logging out clears `mybody_*` from both
+  storages and the attachments database.
 - Writes: the doctor writes every key; the patient's writes are filtered
   server-side to their own daily data (`PACIENTE_ESCREVE`: profile, mood,
-  check-in, cycle). Two people editing the same key at once: last write
-  wins (acceptable for now).
+  check-in, cycle); the response lists the keys it ignored
+  (`ignoradas`) and the badge tells the patient only the doctor records
+  those. Vitals live inside the exams key in the legacy, so for now a
+  patient can't record their own vitals through this view (CLAUDE.md rule
+  5 wants them to: fix it in the React port). Two people editing the same
+  key at once: last write wins (acceptable for now).
+- Limits: a request body of 25 MB, 1.9 MB per key (measured in bytes),
+  200 new charts per doctor per day plus a per-minute limit, 30 invites
+  per doctor per day. `/api/*` answers are `Cache-Control: no-store`.
+- A mistyped invite email: the invite page shows the chart's full name,
+  says accepting makes the chart yours, and has "Não sou eu", which
+  cancels the invite (`POST /api/convites/recusar`). The doctor confirms
+  the email before sending.
 - No request leaves our origin from the chart (checked in the browser).
 
 ## Access rules (enforced in code)

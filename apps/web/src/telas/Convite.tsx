@@ -48,10 +48,13 @@ export function Convite() {
       {!falha && (!convite || carregando) && <p className="sub">Carregando…</p>}
       {convite && !carregando && (
         <>
-          <h1>Olá, {convite.nome.split(" ")[0]}</h1>
+          <h1>Olá, {convite.nome}</h1>
           <p className="sub">
             <b>{convite.medico}</b> quer acompanhar sua saúde pelo MYBODY. Se você aceitar, {convite.medico} passa a ver seus dados no app
             e a registrar seus exames, remédios e consultas. Você pode desfazer quando quiser.
+          </p>
+          <p className="sub">
+            Se você aceitar, a ficha de <b>{convite.nome}</b> passa a ser sua. Se você não é {convite.nome}, não aceite.
           </p>
           {eu && eu.email.toLowerCase() === convite.email ? (
             <Aceitar token={token} aoAceitar={pronto} />
@@ -67,6 +70,11 @@ export function Convite() {
           ) : (
             <EntrarEAceitar token={token} convite={convite} aoAceitar={pronto} />
           )}
+          <NaoSouEu token={token} aoRecusar={() => {
+              setConvite(null);
+              setFalha("Pronto. O convite foi cancelado e o médico não recebe nada seu.");
+            }}
+          />
         </>
       )}
     </main>
@@ -129,6 +137,31 @@ function EntrarEAceitar({ token, convite, aoAceitar }: { token: string; convite:
           Ao criar a conta você concorda com a <Link to="/privacidade">política de privacidade</Link>.
         </p>
       )}
+    </>
+  );
+}
+
+/* o convite chegou a pessoa errada: cancela, para ninguem ficar com a ficha de outro */
+function NaoSouEu({ token, aoRecusar }: { token: string; aoRecusar: () => void }) {
+  const [erro, setErro] = useState("");
+  return (
+    <>
+      <Aviso>{erro}</Aviso>
+      <button
+        type="button"
+        className="link cinza"
+        onClick={async () => {
+          if (!confirm("Cancelar este convite? Ele deixa de valer.")) return;
+          try {
+            await api.recusarConvitePeloLink(token);
+            aoRecusar();
+          } catch (x) {
+            setErro(mensagem(x));
+          }
+        }}
+      >
+        Não sou eu
+      </button>
     </>
   );
 }

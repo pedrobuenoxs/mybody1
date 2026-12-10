@@ -13,6 +13,7 @@ export function Privacidade() {
 
       <h2>Quem vê</h2>
       <p>Você, e os médicos que você autorizou: digitando o código deles ou aceitando o convite deles. Você pode remover um médico a qualquer momento, e ele deixa de ver seus dados.</p>
+      <p>Um médico pode abrir uma ficha com o seu nome antes de você ter conta. Se você aceitar o convite dele, a ficha passa a ser sua e ele continua vendo, até você removê-lo.</p>
 
       <h2>Onde fica</h2>
       <p>Nos servidores da Cloudflare, fora do Brasil (Estados Unidos), com conexão sempre criptografada.</p>

@@ -214,6 +214,31 @@ describe("medico abre ficha so com o nome", () => {
     expect(await db.prepare("SELECT 1 FROM prontuario WHERE paciente_id = ?").bind(id).first()).toBeNull();
   });
 
+  it("medico sem vinculo nao apaga ficha de ninguem, nem orfa", async () => {
+    const m = await cria("medico");
+    const outro = await cria("medico");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Orfa" } })).json.id;
+    const db = (env as unknown as Env).DB;
+    /* a conta do medico que abriu foi apagada: a ficha fica sem vinculo */
+    await db.prepare("DELETE FROM vinculo WHERE paciente_id = ?").bind(id).run();
+    await chama(`/api/meus-pacientes/${id}`, { method: "DELETE", cookie: outro.cookie });
+    expect(await db.prepare("SELECT 1 AS ok FROM paciente WHERE id = ?").bind(id).first()).not.toBeNull();
+  });
+
+  it("tamanho medido em bytes: acento conta mais", async () => {
+    const m = await cria("medico");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Acentos" } })).json.id;
+    /* 1 milhao de letras com acento = 2 MB */
+    const r = await chama(`/api/prontuario/${id}`, { method: "PUT", cookie: m.cookie, body: { dados: { mybody_exams_v1: "é".repeat(1_000_000) } } });
+    expect(r.status).toBe(413);
+  });
+
+  it("resposta da API com dado de saude nao fica no cache do navegador", async () => {
+    const m = await cria("medico");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Cache" } })).json.id;
+    expect((await chama(`/api/prontuario/${id}`, { cookie: m.cookie })).headers.get("cache-control")).toBe("no-store");
+  });
+
   it("valor grande demais e recusado", async () => {
     const m = await cria("medico");
     const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Fotos" } })).json.id;
@@ -269,11 +294,13 @@ describe("medico convida o paciente pelo e-mail", () => {
     const token = tokenDoConvite(email);
     const lu = await cria("paciente", "Lu", email);
     expect((await chama("/api/convites/aceitar", { method: "POST", cookie: lu.cookie, body: { token } })).status).toBe(200);
-    await chama(`/api/prontuario/${ficha}`, {
+    const g = await chama(`/api/prontuario/${ficha}`, {
       method: "PUT",
       cookie: lu.cookie,
       body: { dados: { mybody_exams_v1: "[\"paciente\"]", mybody_mood_v1: "[\"bem\"]" } },
     });
+    /* a tela fica sabendo o que nao foi gravado */
+    expect(g.json).toEqual({ ok: true, ignoradas: ["mybody_exams_v1"] });
     const d = (await chama(`/api/prontuario/${ficha}`, { cookie: m.cookie })).json.dados;
     expect(d.mybody_exams_v1).toBe("[\"medico\"]");
     expect(d.mybody_mood_v1).toBe("[\"bem\"]");
@@ -326,6 +353,16 @@ describe("medico convida o paciente pelo e-mail", () => {
     await chama(`/api/convites-recebidos/${id}`, { method: "DELETE", cookie: p.cookie });
     expect((await chama(`/api/convites-recebidos/${id}/aceitar`, { method: "POST", cookie: p.cookie })).status).toBe(404);
     expect((await chama(`/api/prontuario/${minha}`, { cookie: m.cookie })).status).toBe(404);
+  });
+
+  it("quem recebeu o convite por engano recusa pelo link, e ele deixa de valer", async () => {
+    const m = await cria("medico");
+    const email = unico("engano");
+    await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Maria", email } });
+    const token = tokenDoConvite(email);
+    expect((await chama("/api/convites/recusar", { method: "POST", body: { token } })).status).toBe(200);
+    expect((await chama("/api/convites/ler", { method: "POST", body: { token } })).status).toBe(409);
+    expect((await chama("/api/meus-pacientes", { cookie: m.cookie })).json.convites).toEqual([]);
   });
 
   it("convidar depois, pela ficha; reenviar troca o link; token inventado nao abre", async () => {

@@ -1,27 +1,61 @@
 /* MYBODY: ponte entre o prontuario do app antigo (legacy/index.html) e o
    servidor. Roda ANTES do app antigo.
 
-   O app antigo guarda tudo no localStorage, um "pacote" por paciente
-   (mybody_pt_<id>). Esta ponte:
-   1. busca a ficha em /api/prontuario/<id> e poe o pacote no localStorage
-      (apagando o que houver de qualquer outro paciente);
-   2. liga o "modo local" do app antigo (sem Firebase, sem tela de login);
-   3. quando o app grava o pacote, manda as chaves que mudaram para o
-      servidor, e mostra "Salvo" / "Salvando…" no canto da tela.
+   O build troca o localStorage do app antigo pelo sessionStorage: a ficha
+   aberta fica na memoria DESTA aba, e duas abas com fichas diferentes nao
+   se misturam. Esta ponte:
+   1. apaga qualquer ficha que tenha ficado no aparelho;
+   2. busca a ficha em /api/prontuario/<id> e a poe na memoria da aba, no
+      "modo local" do app antigo (sem Firebase, sem tela de login);
+   3. quando o app grava, manda para o servidor as chaves que mudaram, e
+      mostra "Salvo" / "Salvando…" no alto da tela.
 
    Quem decide o que cada um pode ver e gravar e o servidor. */
 (function () {
   "use strict";
+
+  var LS = window.sessionStorage;
+  /* as chaves da ficha (iguais a CHAVES em apps/api/src/prontuario.ts) */
+  var CHAVES = [
+    "mybody_profile",
+    "mybody_systems_v1",
+    "mybody_clinical_v1",
+    "mybody_exams_v1",
+    "mybody_gyneco",
+    "mybody_mood_v1",
+    "mybody_checkin_last",
+    "mybody_onbmed",
+    "mybody_achados_v1",
+    "mybody_fotos_v1",
+  ];
+  var MAX_BYTES = 1900000; /* limite do servidor por chave */
+
+  function limpa() {
+    [window.localStorage, window.sessionStorage].forEach(function (s) {
+      try {
+        for (var i = s.length - 1; i >= 0; i--) {
+          var k = s.key(i);
+          if (k && k.indexOf("mybody_") === 0) s.removeItem(k);
+        }
+      } catch (e) {}
+    });
+    /* anexos de exame de versoes antigas */
+    try {
+      indexedDB.deleteDatabase("mybody_files");
+    } catch (e) {}
+  }
+
+  /* 1. nada de ficha anterior no aparelho, aconteca o que acontecer depois */
+  limpa();
 
   var id = new URLSearchParams(location.search).get("p");
   if (!id) {
     location.replace("/");
     return;
   }
-  var PACOTE = "mybody_pt_" + id;
 
-  /* 1. busca a ficha (sincrono de proposito: o app antigo le o
-     localStorage assim que comeca) */
+  /* 2. busca a ficha (sincrono de proposito: o app antigo le a memoria
+     assim que comeca) */
   var x = new XMLHttpRequest();
   x.open("GET", "/api/prontuario/" + encodeURIComponent(id), false);
   try {
@@ -31,94 +65,116 @@
     location.replace("/entrar");
     return;
   }
-  if (x.status !== 200) {
+  var ficha = null;
+  try {
+    ficha = x.status === 200 ? JSON.parse(x.responseText) : null;
+  } catch (e) {}
+  if (!ficha || !ficha.dados) {
     location.replace("/");
     return;
   }
-  var ficha = JSON.parse(x.responseText);
 
   var set = Storage.prototype.setItem;
-  function limpa() {
-    for (var i = localStorage.length - 1; i >= 0; i--) {
-      var k = localStorage.key(i);
-      if (k && k.indexOf("mybody_") === 0) localStorage.removeItem(k);
+  set.call(LS, "mybody_local_v1", "1");
+  set.call(LS, "mybody_pt_" + id, JSON.stringify(ficha.dados));
+  set.call(LS, "mybody_pts_v1", JSON.stringify([{ id: id, nome: ficha.nome }]));
+
+  /* 3. salvar. "enviado" e o que o servidor ja confirmou; o que estiver
+     diferente na memoria da aba ainda falta salvar. */
+  var enviado = {};
+  CHAVES.forEach(function (k) {
+    if (typeof ficha.dados[k] === "string") enviado[k] = ficha.dados[k];
+  });
+  var timer = null,
+    enviando = false,
+    espera = 1000,
+    estado = "ok";
+
+  function bytes(s) {
+    try {
+      return new Blob([s]).size;
+    } catch (e) {
+      return s.length * 3;
     }
   }
-  limpa();
-  set.call(localStorage, "mybody_local_v1", "1");
-  set.call(localStorage, PACOTE, JSON.stringify(ficha.dados || {}));
-  set.call(localStorage, "mybody_pts_v1", JSON.stringify([{ id: id, nome: ficha.nome }]));
-
-  /* 3. salvar: so as chaves que mudaram desde o ultimo envio */
-  var enviado = {};
-  for (var k0 in ficha.dados) enviado[k0] = ficha.dados[k0];
-  var pendente = null,
-    timer = null,
-    enviando = false,
-    espera = 1000;
+  /* as chaves que mudaram e cabem no servidor; "grande" se alguma nao coube */
+  function falta() {
+    var o = {},
+      n = 0,
+      grande = false;
+    CHAVES.forEach(function (k) {
+      var v = LS.getItem(k);
+      if (v == null || v === enviado[k]) return;
+      if (bytes(v) > MAX_BYTES) {
+        grande = true;
+        return;
+      }
+      o[k] = v;
+      n++;
+    });
+    return { dados: o, n: n, grande: grande };
+  }
+  function salvo() {
+    var f = falta();
+    return !enviando && f.n === 0 && !f.grande;
+  }
 
   Storage.prototype.setItem = function (k, v) {
     set.call(this, k, v);
-    if (k === PACOTE) {
-      pendente = v;
+    if (this === LS && CHAVES.indexOf(k) >= 0) {
       clearTimeout(timer);
       timer = setTimeout(envia, 700);
     }
   };
 
-  function mudou(pacote) {
-    var o = {},
-      n = 0;
-    for (var k in pacote) {
-      if (k.indexOf("mybody_") !== 0 || typeof pacote[k] !== "string") continue;
-      if (enviado[k] !== pacote[k]) {
-        o[k] = pacote[k];
-        n++;
-      }
-    }
-    return n ? o : null;
-  }
-
-  function envia() {
-    if (enviando || pendente == null) return;
-    var pacote;
-    try {
-      pacote = JSON.parse(pendente);
-    } catch (e) {
-      pendente = null;
+  function envia(aoSair) {
+    if (enviando) return;
+    var f = falta();
+    if (f.n === 0) {
+      aviso(f.grande ? "grande" : "ok");
       return;
     }
-    pendente = null;
-    var dados = mudou(pacote);
-    if (!dados) {
-      aviso("ok");
+    var corpo = JSON.stringify({ dados: f.dados });
+    var url = "/api/prontuario/" + encodeURIComponent(id);
+    var op = { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: corpo };
+    /* fechando a aba: keepalive deixa o envio terminar (so ate 64 KB) */
+    if (aoSair) {
+      if (corpo.length < 60000) {
+        op.keepalive = true;
+        try {
+          fetch(url, op);
+        } catch (e) {}
+      }
       return;
     }
     enviando = true;
     aviso("salvando");
-    fetch("/api/prontuario/" + encodeURIComponent(id), {
-      method: "PUT",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dados: dados }),
-    })
+    fetch(url, op)
       .then(function (r) {
-        enviando = false;
-        if (r.ok) {
-          for (var k in dados) enviado[k] = dados[k];
-          espera = 1000;
-          aviso("ok");
-          if (pendente != null) envia();
-          return;
-        }
-        if (r.status === 401) return aviso("sessao");
-        if (r.status === 413) return aviso("grande");
-        throw new Error(String(r.status));
+        return r
+          .json()
+          .catch(function () {
+            return {};
+          })
+          .then(function (j) {
+            enviando = false;
+            if (r.ok) {
+              for (var k in f.dados) enviado[k] = f.dados[k];
+              espera = 1000;
+              var ignoradas = (j && j.ignoradas) || [];
+              if (ignoradas.length) aviso("so-medico");
+              else aviso(f.grande ? "grande" : "ok");
+              if (falta().n) envia();
+              return;
+            }
+            if (r.status === 401) return aviso("sessao");
+            if (r.status === 413) return aviso("grande");
+            throw new Error(String(r.status));
+          });
       })
       .catch(function () {
         enviando = false;
         /* sem internet ou falha: tenta de novo, cada vez esperando mais */
-        if (pendente == null) pendente = JSON.stringify(pacote);
         aviso("erro");
         espera = Math.min(espera * 2, 30000);
         clearTimeout(timer);
@@ -126,49 +182,54 @@
       });
   }
 
-  function salvo() {
-    return pendente == null && !enviando;
-  }
-
-  /* aviso no canto da tela */
+  /* aviso no alto da tela */
   var TEXTOS = {
     ok: "Salvo ✓",
     salvando: "Salvando…",
     erro: "Sem conexão: tentando salvar de novo…",
-    sessao: "Sua sessão expirou. Entre de novo para salvar.",
+    sessao: "Sua sessão expirou: nada se perdeu nesta aba. Toque aqui para entrar de novo em outra aba.",
     grande: "Não coube: fotos demais nesta ficha. Apague alguma foto.",
+    "so-medico": "Exames, remédios e consultas só o médico registra: isso não foi salvo.",
   };
   var caixa = null,
     some = null;
   function aviso(tipo) {
+    estado = tipo;
     if (!document.body) return;
     if (!caixa) {
       caixa = document.createElement("div");
       caixa.style.cssText =
-        "position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:9998;pointer-events:none;padding:6px 12px;border-radius:999px;" +
+        "position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:9998;pointer-events:none;" +
+        "max-width:90vw;text-align:center;padding:6px 12px;border-radius:16px;" +
         "font:600 12px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.12);transition:opacity .4s";
       document.body.appendChild(caixa);
     }
-    var ruim = tipo === "erro" || tipo === "sessao" || tipo === "grande";
+    var ruim = tipo !== "ok" && tipo !== "salvando";
     caixa.textContent = TEXTOS[tipo];
     caixa.style.background = ruim ? "#b00500" : "#fff";
     caixa.style.color = ruim ? "#fff" : "#16242c";
     caixa.style.opacity = "1";
+    caixa.style.pointerEvents = tipo === "sessao" ? "auto" : "none";
+    caixa.onclick = tipo === "sessao" ? function () { window.open("/entrar", "_blank"); } : null;
     clearTimeout(some);
     if (tipo === "ok") some = setTimeout(function () { caixa.style.opacity = "0"; }, 1500);
-    if (tipo === "sessao") {
-      caixa.style.pointerEvents = "auto";
-      caixa.onclick = function () { location.href = "/entrar"; };
-    }
+    if (tipo === "so-medico") some = setTimeout(function () { aviso("ok"); }, 5000);
   }
+  /* voltou a ter sessao (entrou em outra aba): tenta salvar de novo */
+  window.addEventListener("focus", function () {
+    if (estado === "sessao" || estado === "erro") envia();
+  });
 
-  /* fechar a aba com algo por salvar: o navegador pergunta */
+  /* fechando a aba com algo por salvar: tenta mandar, e o navegador pergunta */
   window.addEventListener("beforeunload", function (e) {
     if (!salvo()) {
-      envia();
+      envia(true);
       e.preventDefault();
       e.returnValue = "";
     }
+  });
+  window.addEventListener("pagehide", function () {
+    if (!salvo()) envia(true);
   });
 
   /* o que o app antigo (com os remendos do build) chama */
@@ -176,17 +237,25 @@
     id: id,
     nome: ficha.nome,
     papel: ficha.papel,
-    /* volta para o app novo depois de salvar tudo; apaga a ficha deste aparelho */
+    /* volta para o app novo depois de salvar tudo; so entao apaga a ficha da aba */
     voltar: function () {
-      var tentativas = 0;
+      var inicio = Date.now();
+      clearTimeout(timer);
+      envia();
       (function espera_salvar() {
-        envia();
-        if (salvo() || tentativas++ > 40) {
-          if (salvo()) limpa();
+        if (salvo()) {
+          limpa();
           location.href = "/";
           return;
         }
-        setTimeout(espera_salvar, 150);
+        if (Date.now() - inicio > 6000) {
+          if (!confirm("Algumas alterações ainda não foram salvas no servidor. Sair mesmo assim e perder essas alterações?")) return;
+          limpa();
+          location.href = "/";
+          return;
+        }
+        if (!enviando && estado !== "sessao" && estado !== "grande") envia();
+        setTimeout(espera_salvar, 200);
       })();
     },
   };

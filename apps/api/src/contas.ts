@@ -156,7 +156,18 @@ export function contas(env: Env, origem: string) {
           .bind(c.medico_id, minha.id, Date.now(), c.id, marca),
       );
     } else {
-      if (minha) passos.push(db.prepare(`DELETE FROM paciente WHERE id = ? AND user_id = ? AND ${desta}`).bind(minha.id, eu.id, c.id, marca));
+      /* so apaga se continuar vazia (o paciente pode ter gravado algo em
+         outra aba nesse meio tempo; ai o UNIQUE desfaz o batch inteiro) */
+      if (minha)
+        passos.push(
+          db
+            .prepare(
+              `DELETE FROM paciente WHERE id = ? AND user_id = ? AND ${desta}
+                 AND NOT EXISTS (SELECT 1 FROM prontuario WHERE paciente_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM vinculo WHERE paciente_id = ?)`,
+            )
+            .bind(minha.id, eu.id, c.id, marca, minha.id, minha.id),
+        );
       passos.push(
         db.prepare(`UPDATE paciente SET user_id = ? WHERE id = ? AND user_id IS NULL AND ${desta}`).bind(eu.id, c.paciente_id, c.id, marca),
       );
@@ -284,6 +295,13 @@ export function contas(env: Env, origem: string) {
       if (email) email = confereEmail(email);
       const id = idNovo();
       const agora = Date.now();
+      /* no maximo 200 fichas novas por medico por dia (o banco tem tamanho
+         finito e o cadastro de medico e aberto) */
+      const hoje = await db
+        .prepare("SELECT COUNT(*) AS n FROM paciente WHERE criado_por = ? AND criado_em > ?")
+        .bind(eu.id, agora - DIA)
+        .first<{ n: number }>();
+      if ((hoje?.n ?? 0) >= 200) throw new ErroConta("limite-de-fichas", 429);
       await db.batch([
         db.prepare("INSERT INTO paciente (id, nome, criado_por, criado_em) VALUES (?, ?, ?, ?)").bind(id, nome, eu.id, agora),
         db.prepare("INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em) VALUES (?, ?, 'criou', ?)").bind(eu.id, id, agora),
@@ -364,6 +382,9 @@ export function contas(env: Env, origem: string) {
     /* Tirar o paciente da minha lista. Ficha sem dono e sem outro medico
        (aberta por mim e nunca assumida) e apagada junto com o prontuario. */
     async desvinculaPaciente(eu: string, pacienteId: string) {
+      /* so mexe em ficha que eu acompanho */
+      const meu = await db.prepare("SELECT 1 AS ok FROM vinculo WHERE medico_id = ? AND paciente_id = ?").bind(eu, pacienteId).first();
+      if (!meu) return;
       await db.batch([
         db.prepare("DELETE FROM vinculo WHERE medico_id = ? AND paciente_id = ?").bind(eu, pacienteId),
         db
@@ -382,6 +403,12 @@ export function contas(env: Env, origem: string) {
       const conta = await db.prepare('SELECT 1 AS ok FROM "user" WHERE email = ?').bind(c.email).first();
       /* quem tem o link provou ser dono do e-mail: pode saber se ja tem conta */
       return { medico: c.medico, nome: c.nome, email: c.email, temConta: !!conta };
+    },
+
+    /* "nao sou eu": quem recebeu o convite por engano recusa pelo link */
+    async recusaPeloLink(token: string) {
+      const c = await conviteValido(token);
+      await db.prepare("UPDATE convite SET usado_em = ? WHERE id = ? AND usado_em IS NULL").bind(Date.now(), c.id).run();
     },
 
     /* aceitar pelo link, ja logado com a conta do mesmo e-mail */

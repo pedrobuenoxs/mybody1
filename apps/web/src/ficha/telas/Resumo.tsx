@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import { numBR, parseNum } from "@mybody/clinical";
 import { useFicha } from "../FichaContexto";
 import { SISTEMAS, idadeDe, leClinico, leExames, lePerfil, leSistemas, type EstadoSistema } from "../chaves";
-import { STBG, STTX, STX } from "../resumo-estado";
+import { estadoMostrado, STBG, STTX, STX } from "../resumo-estado";
 import { calcImc, imcCat, imcTexto } from "../resumo-imc";
 import { Achados } from "./Evolucao";
 import "./ficha-diario.css";
@@ -79,8 +79,8 @@ export function Resumo() {
                   <div className="nome">{s.fr}</div>
                   <div className="miudo">{d ? `Último registro: ${d}` : "Sem registros"}</div>
                 </div>
-                <span className="selo" style={{ background: STBG[s.status], color: STTX[s.status] }}>
-                  {STX[s.status]}
+                <span className="selo" style={{ background: STBG[estadoMostrado(s)], color: STTX[estadoMostrado(s)] }}>
+                  {STX[estadoMostrado(s)]}
                 </span>
               </div>
             );

@@ -223,7 +223,7 @@ export default function Avatar3D({
               >
                 <i style={{ background: COR_SISTEMA[id] }} />
                 {NOME[id]}
-                {/* so "Acompanhar"/"Atencao": sem medida, o app nao afirma "em dia" */}
+                {/* so "Acompanhar"/"Atencao": sem medida, o app nao afirma "sem alerta" */}
                 {sinal && (
                   <b style={{ background: FUNDO_SELO[st], color: TEXTO_SELO[st] }}>{STX[st]}</b>
                 )}

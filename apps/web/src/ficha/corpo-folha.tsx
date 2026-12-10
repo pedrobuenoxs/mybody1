@@ -7,7 +7,8 @@
 import { useState } from "react";
 import { FISIO, numBR, type Campo, type Resultado } from "@mybody/clinical";
 import type { Papel } from "../api";
-import type { Avaliacao, Estado, Perfil, Sistema, Sistemas } from "./chaves";
+import { DEF_SISTEMAS, type Avaliacao, type Estado, type Perfil, type Sistema, type Sistemas } from "./chaves";
+import { estadoMostrado } from "./resumo-estado";
 import { Grafico } from "./corpo-desenhos";
 import { IconeSistema } from "./corpo-desenhos";
 import {
@@ -40,6 +41,12 @@ export function FolhaSistema({ id, sys, papel, perfil, grava, fecha }: Props) {
   const medico = papel === "medico";
   const u = ultima(sys, id);
   const calculado = !!(u && u.out && u.out.status && !s.manual);
+  /* so para mostrar: sem nenhum dado, "Sem dados" (o gravado nao muda) */
+  const mostrado = estadoMostrado(s);
+  /* a nota padrao (ex.: "Respiração dentro do esperado.") afirmaria um achado
+     que ninguem registrou: nao aparece. A linha de baixo ja diz
+     "Nenhuma avaliação registrada ainda." quando e o caso. */
+  const nota = s.note && s.note !== DEF_SISTEMAS[id].note ? s.note : "";
 
   /* registros livres: os 8 mais recentes, apagados pelo indice original */
   const idx = s.log.map((e, i) => ({ e, i })).sort((a, b) => (b.e.ts || 0) - (a.e.ts || 0));
@@ -56,15 +63,15 @@ export function FolhaSistema({ id, sys, papel, perfil, grava, fecha }: Props) {
           </div>
         </div>
         <div className="shead-dir">
-          <span className="pill" style={{ background: STBG[s.status], color: STTX[s.status] }}>
-            {STX[s.status]}
+          <span className="pill" style={{ background: STBG[mostrado], color: STTX[mostrado] }}>
+            {STX[mostrado]}
           </span>
           <button type="button" className="sclose" onClick={fecha} aria-label="Fechar">
             ×
           </button>
         </div>
       </div>
-      <p className="note">{s.note}</p>
+      {nota && <p className="note">{nota}</p>}
 
       <Painel id={id} sys={sys} />
 
@@ -76,7 +83,7 @@ export function FolhaSistema({ id, sys, papel, perfil, grava, fecha }: Props) {
 
       {medico && (
         <>
-          <div className="seclab">Status</div>
+          <div className="seclab">Estado</div>
           <div className="sseg">
             {(["ok", "warn", "alert", "none"] as Estado[]).map((k) => (
               <button
@@ -95,13 +102,13 @@ export function FolhaSistema({ id, sys, papel, perfil, grava, fecha }: Props) {
       <div className="fisman">
         {calculado ? (
           medico ? (
-            "Definido pela última avaliação. Se você marcar na mão, passa a valer a sua marcação."
+            "Definido pela última avaliação. Se você marcar manualmente, passa a valer a sua marcação."
           ) : (
             "Definido pela última avaliação."
           )
         ) : s.manual ? (
           <>
-            Marcado na mão.
+            {medico ? "Marcado manualmente." : "Marcado pelo seu médico."}
             {medico && (
               <>
                 {" "}
@@ -112,7 +119,7 @@ export function FolhaSistema({ id, sys, papel, perfil, grava, fecha }: Props) {
             )}
           </>
         ) : (
-          "Sem avaliação lançada ainda."
+          "Nenhuma avaliação registrada ainda."
         )}
       </div>
 
@@ -262,7 +269,7 @@ function NovaAvaliacao({
 
   return (
     <>
-      <div className="seclab">{temUltima ? "Nova avaliação" : "Lançar os dados"}</div>
+      <div className="seclab">{temUltima ? "Nova avaliação" : "Primeira avaliação"}</div>
       {M.campos.map((c) =>
         c.opcoes ? (
           /* ascite, escolaridade e Rankin nao sao numeros: viram botoes */

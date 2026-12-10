@@ -96,7 +96,7 @@ function Graficos({ sys, medico }: { sys: ReturnType<typeof leSistemas>; medico:
       <section className="cartao">
         <h2>Gráficos</h2>
         <p className="miudo">
-          {medico ? "Lance medidas no Corpo (pressão, creatinina…) para ver os gráficos." : "Quando seu médico registrar medidas, os gráficos aparecem aqui."}
+          {medico ? "Registre medidas na aba Corpo (pressão, creatinina…) para ver os gráficos." : "Quando seu médico registrar medidas, os gráficos aparecem aqui."}
         </p>
       </section>
     );

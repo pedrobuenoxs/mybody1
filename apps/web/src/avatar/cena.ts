@@ -14,7 +14,7 @@ import type { Estado, Sistema } from "../api";
 
 /* ---------- cores (legacy CLR/HEX, ORG_COL, RGB) ---------- */
 export const HEX: Record<Estado, string> = { ok: "#36d39a", warn: "#f2b13c", alert: "#ff6b5e", none: "#8896a0" };
-export const STX: Record<Estado, string> = { ok: "Em dia", warn: "Acompanhar", alert: "Atenção", none: "Sem dados" };
+export const STX: Record<Estado, string> = { ok: "Sem alerta", warn: "Acompanhar", alert: "Atenção", none: "Sem dados" };
 const ORG_COL: Record<Sistema, number> = { snc: 0x8b6fc4, cardio: 0xd1495b, resp: 0x4a90b8, gastro: 0xc98a3e, renal: 0x5aa87a };
 const RGB: Record<Sistema, string> = {
   snc: "rgb(139,111,196)",

@@ -499,7 +499,7 @@ function FolhaFerida(p: PropsAchado & { fotos: Fotos; gravaFotos: (f: Fotos) => 
           {S && <div className="fisrisk">{ferTextoSheehan(S)}</div>}
         </div>
       ) : (
-        <p className="note">{medico ? "Sem medição ainda. Lance a primeira abaixo." : "Sem medição ainda."}</p>
+        <p className="note">{medico ? "Sem medição ainda. Registre a primeira abaixo." : "Sem medição ainda."}</p>
       )}
       {serie.length > 1 && (
         <div className="fischart">
@@ -728,7 +728,7 @@ function FolhaDor(p: PropsAchado) {
           {dorNeuro(u) && <div className="fisrisk">{DOR_TEXTO_NEURO}</div>}
         </div>
       ) : (
-        <p className="note">{medico ? "Sem registro ainda. Lance o primeiro abaixo." : "Sem registro ainda."}</p>
+        <p className="note">{medico ? "Sem registro ainda. Registre o primeiro abaixo." : "Sem registro ainda."}</p>
       )}
       {serie.length > 1 && (
         <div className="fischart">

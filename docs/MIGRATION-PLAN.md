@@ -5,22 +5,24 @@ Status markers: `[ ]` todo, `[~]` in progress, `[x]` done.
 ## Phase 0: agent setup  `[x]`
 - CLAUDE.md, docs, specialist agents.
 
-## Phase 1: legacy runs on Cloudflare  `[ ]`
+## Phase 1: legacy runs on Cloudflare  `[x]` (live 2026-12-09)
 Goal: the current app, unchanged for the doctor, served by our Worker with
 Firebase replaced by D1 + Better Auth.
 
-- [ ] pnpm workspace: `apps/api`, `apps/web`, `packages/clinical`, `legacy/`
-- [ ] move `index.html`, GLBs, `corpos/`, `rosto.jpg` to `legacy/`
-- [ ] Worker: Hono, static assets, `/api/health`
-- [ ] D1 migrations: Better Auth tables, `pacientes`, `dados`
-- [ ] Better Auth: email/password, sign-up closed except via an admin flag
-- [ ] `/api/sync` endpoints (see ARCHITECTURE.md)
-- [ ] legacy: replace the Firebase block (`fbStart`, `syncPush`, `syncPull`,
-      `syncDropPatient`, `lgSubmit`, `doLogout`, `diag*`) with a small
-      `fetch` adapter keeping the same function names and semantics
-- [ ] remove the Firebase SDK script tags
-- [ ] isolation test (doctor A / doctor B)
-- [ ] deploy; doctor imports his "Backup de tudo" JSON to seed D1
+- [x] pnpm workspace: `apps/api`, `apps/web`
+- [x] legacy moved to `apps/web/public/legacy/`, served at `/legacy/`
+- [x] Worker: Hono, static assets, `/api/saude`
+- [x] D1 migration `0001_inicio.sql`: Better Auth tables, `registro`, `paciente`
+- [x] Better Auth: email/password, sign-up closed after the first account
+- [x] `/api/dados/*` endpoints (see ARCHITECTURE.md)
+- [x] legacy: Firebase SDK replaced by `mybody-api.js` (Firebase look-alike);
+      retry on failure / on reconnect; re-push when the device is ahead
+- [x] privacy notice updated (Cloudflare, outside Brazil)
+- [x] isolation test (doctor A / doctor B), 6 tests passing
+- [x] browser check: sign-up, new patient, wiped device, log back in, closed sign-up
+- [x] deployed to https://mybody.pedrobuenoxs.com
+- [ ] doctor creates his account (first account becomes the owner)
+- [ ] bring his existing patients over from Firebase (see below)
 
 Done when: login, multiple patients, editing, reload, a second device and
 the restore from backup all work on the deployed URL.
@@ -44,6 +46,13 @@ Screen by screen, each behind a route, legacy still at `/legacy`:
 - [ ] cycle, mood (decide with the author whether these stay)
 - [ ] PWA/offline (service worker), then retire `/legacy`
 
+## Phase 1.5: small but important  `[ ]`
+- [ ] import the doctor's existing Firebase data (one-off script: read his
+      Firestore with his login, write to D1 through the API)
+- [ ] password reset without email: an admin command (`pnpm senha:nova`)
+- [ ] daily D1 backup: D1 Time Travel keeps 30 days; add a weekly export to R2
+- [ ] diagnostics screen still talks about Firebase/GitHub Pages: rewrite for the new server
+
 ## Open questions for the author
 - Keep mood / weather / menstrual cycle (personal-app leftovers) in a
   doctor-facing record?
@@ -51,3 +60,5 @@ Screen by screen, each behind a route, legacy still at `/legacy`:
   (PREVENT / SCORE2) or remove?
 - Firestore rules file (`regras-firestore.txt`) was never committed; moot
   after Phase 1 but worth knowing what was deployed.
+- Supabase plan dropped in favor of D1 (simpler, one vendor). Data now
+  lives outside Brazil; confirm the author is fine with that under LGPD.

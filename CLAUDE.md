@@ -19,13 +19,13 @@ means for each one.
 
 | Layer | Legacy (today) | Target |
 |---|---|---|
-| Frontend | `index.html`: 1.9 MB, vanilla JS, three.js r128 inlined | `apps/web`: Vite + React + TypeScript, React Three Fiber |
+| Frontend | `apps/web/public/legacy/index.html`: 1.9 MB, vanilla JS, three.js r128 inlined, served at `/legacy/` | `apps/web`: Vite + React + TypeScript, React Three Fiber |
 | Clinical logic | functions inside `index.html` | `packages/clinical`: pure TS, unit-tested against the legacy |
-| Sync | Firebase Auth + Firestore | Cloudflare Worker (Hono) + D1 |
-| Auth | Firebase email/password | Better Auth on the Worker, stored in D1 |
+| Sync | **done (Phase 1)**: Worker (Hono) + D1, reached through `legacy/mybody-api.js`, a Firebase look-alike | same API, called from React |
+| Auth | **done (Phase 1)**: Better Auth on the Worker, stored in D1 | same |
 | Files | photos squeezed into Firestore (640 px, 700 KB cap) | R2 (later phase) |
 
-`docs/LEGACY-MAP.md` is the line map of `index.html`. Use it rather than
+`docs/LEGACY-MAP.md` is the line map of the legacy `index.html`. Use it rather than
 reading the whole file. Lines 805–4436 and the long lines 803 / 4437 are
 vendored three.js / GLTFLoader / base64 GLB: **never read them in full**.
 
@@ -59,28 +59,41 @@ vendored three.js / GLTFLoader / base64 GLB: **never read them in full**.
 ## Layout (target)
 
 ```
-apps/web/            Vite + React SPA (served as Worker static assets)
-apps/api/            Cloudflare Worker: Hono routes, Better Auth, D1
-packages/clinical/   pure TS clinical functions + vitest parity tests
-legacy/              the original index.html + GLBs, served at /legacy
-docs/                architecture, migration plan, legacy map
-.claude/agents/      specialist subagents (below)
+apps/web/                 Vite + React SPA (served as Worker static assets)
+apps/web/public/legacy/   the original app + GLBs, served at /legacy/
+  mybody-api.js           Firebase look-alike that talks to /api
+apps/api/                 Cloudflare Worker: Hono routes, Better Auth, D1
+  src/db.ts               the ONLY place with patient SQL (owner-scoped)
+  migrations/             D1 migrations, never edit an applied one
+  test/                   isolation + sync tests (real local D1)
+packages/clinical/        (Phase 2) pure TS clinical functions + parity tests
+docs/                     architecture, migration plan, legacy map
+LEIA-ME.md                plain-Portuguese guide for the author
+.claude/agents/           specialist subagents (below)
 ```
 
-Until Phase 1 lands, the repo root still holds the original files.
+Production: https://mybody.pedrobuenoxs.com (Worker `mybody`, D1 `mybody`,
+region ENAM, owned by the fork's Cloudflare account).
 
 ## Commands
 
-Once the workspace exists (Phase 1):
-
 ```
 pnpm install
-pnpm dev               # web + worker locally (wrangler dev, local D1)
-pnpm test              # vitest, including clinical parity tests
+pnpm db:migrate:local  # once: create the local D1 tables
+pnpm dev               # build web, then wrangler dev on :8787 (needs apps/api/.dev.vars)
+pnpm test              # vitest in the Workers runtime
 pnpm typecheck
-pnpm db:migrate:local  # apply D1 migrations locally
-pnpm deploy            # build + wrangler deploy (needs `wrangler login`)
+pnpm db:migrate:remote # BEFORE a deploy that needs a new migration
+pnpm deploy            # build + wrangler deploy to production
 ```
+
+`apps/api/.dev.vars` (git-ignored) needs `BETTER_AUTH_SECRET=<any 32+ chars>`.
+The production secret lives only in Cloudflare. Deploys and remote
+migrations touch the doctor's real data: confirm with the user first.
+
+The legacy app has no build: edit `apps/web/public/legacy/index.html`
+directly, and bump `?v=` on the `mybody-api.js` script tag when you change
+that file.
 
 ## Agent roster
 

@@ -1,0 +1,14 @@
+{
+  "name": "mybody",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm --filter web build && pnpm --filter api dev",
+    "build": "pnpm --filter web build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate:local": "pnpm --filter api db:migrate:local",
+    "db:migrate:remote": "pnpm --filter api db:migrate:remote",
+    "deploy": "pnpm --filter web build && pnpm --filter api deploy"
+  }
+}

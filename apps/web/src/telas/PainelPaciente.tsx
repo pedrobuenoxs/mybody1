@@ -66,7 +66,7 @@ export function PainelPaciente({ codigoInicial, ficha }: { codigoInicial: string
               <div className="iniciais">{iniciais(m.nome)}</div>
               <div className="meio">
                 <div className="nome">{m.nome}</div>
-                <div className="miudo">vê seus dados</div>
+                <div className="miudo">vê sua ficha e registra exames, remédios e consultas</div>
               </div>
               <button
                 type="button"
@@ -147,7 +147,7 @@ function SeuCorpo({ ficha }: { ficha: string }) {
   if (!dados.perfil)
     return (
       <div className="palco vazio">
-        <p>Seu avatar aparece aqui depois do cadastro: sexo, data de nascimento, peso e altura. Abra sua ficha para preencher.</p>
+        <p>Seu avatar aparece aqui depois do cadastro: sexo, data de nascimento, peso e altura. Abra sua ficha e toque em <b>Meus dados</b> para preencher.</p>
       </div>
     );
   return (

@@ -25,7 +25,8 @@ export function Inicio() {
       </div>
       <div>
         <h1>Olá, {eu.papel === "medico" ? eu.nome : primeiro}</h1>
-        <p className="sub">{eu.papel === "medico" ? "Seus pacientes" : "Sua saúde, acompanhada"}</p>
+        {/* o medico ja tem o cartao "Meus pacientes" logo abaixo: sem subtitulo repetido */}
+        {eu.papel !== "medico" && <p className="sub">Sua saúde, acompanhada</p>}
       </div>
       {/* ?medico=CODIGO (do link do medico ou da criacao de conta) so preenche o
           campo: o paciente ainda confirma que quer compartilhar */}

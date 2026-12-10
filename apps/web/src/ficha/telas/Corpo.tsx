@@ -4,6 +4,7 @@
 
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { DadosDoAvatar } from "../../api";
+import { useNavigate } from "react-router";
 import { useFicha } from "../FichaContexto";
 import { lePerfil, leSistemas, SISTEMAS, type Estado, type Sistema, type Sistemas } from "../chaves";
 import { FolhaSistema } from "../corpo-folha";
@@ -14,7 +15,8 @@ import "./ficha-corpo.css";
 const Avatar3D = lazy(() => import("../../avatar/Avatar3D"));
 
 export function Corpo() {
-  const { papel, dados, grava } = useFicha();
+  const { id: fichaId, papel, dados, grava } = useFicha();
+  const ir = useNavigate();
   const medico = papel === "medico";
   const perfil = lePerfil(dados["mybody_profile"]);
   const [aberto, setAberto] = useState<Sistema | null>(null);
@@ -71,6 +73,11 @@ export function Corpo() {
         <>
           <div className="palco vazio">
             <p>O avatar aparece aqui depois do cadastro: sexo, data de nascimento, peso e altura.</p>
+            {!medico && (
+              <button type="button" className="botao pequeno" onClick={() => ir(`/ficha/${encodeURIComponent(fichaId)}/cadastro`)}>
+                Preencher meus dados
+              </button>
+            )}
           </div>
           <ListaSistemas sys={sys} abre={escolhe} />
         </>

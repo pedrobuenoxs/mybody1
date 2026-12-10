@@ -153,7 +153,7 @@ a { color: var(--red); }
     radial-gradient(120% 58% at 50% 101%, rgba(16, 31, 42, 0.16) 0%, rgba(16, 31, 42, 0.05) 38%, rgba(16, 31, 42, 0) 66%),
     radial-gradient(74% 50% at 50% 26%, #ffffff 0%, #f6f9fb 52%, #e7edf3 100%);
 }
-.palco.vazio { display: flex; align-items: center; justify-content: center; padding: 24px; cursor: default; }
+.palco.vazio { display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; cursor: default; }
 .palco.vazio p { color: var(--muted); font-size: 14px; line-height: 1.5; text-align: center; max-width: 30ch; }
 .palco-aviso {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;

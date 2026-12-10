@@ -20,7 +20,7 @@ export function PainelMedico({ eu }: { eu: Eu }) {
   }, []);
   useEffect(carrega, [carrega]);
 
-  const textoDoCodigo = `Sou ${eu.nome}. Para me mostrar seus dados no MYBODY, crie sua conta com meu código ${eu.codigo}: ${location.origin}/criar-conta?medico=${eu.codigo}`;
+  const textoDoCodigo = `Sou ${eu.nome}. Para me mostrar seus dados no MYBODY, abra o link (ou, se já tem conta, digite meu código ${eu.codigo} em Meus médicos): ${location.origin}/criar-conta?medico=${eu.codigo}`;
   const convitePendente = (fichaId: string) => dados?.convites.find((c) => c.paciente_id === fichaId);
   const q = busca.trim().toLowerCase();
   const lista = (dados?.pacientes ?? []).filter((p) => !q || p.nome.toLowerCase().includes(q));

@@ -191,6 +191,11 @@ a { color: var(--red); }
   background: var(--bg); scrollbar-width: none;
 }
 .ficha-abas::-webkit-scrollbar { display: none; }
+/* ainda ha aba a direita: a borda esmaece, para mostrar que a barra rola */
+.ficha-abas.mais {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
 .ficha-abas a {
   flex: none; padding: 8px 13px; border-radius: 99px; background: var(--surf); border: 1px solid var(--line);
   color: var(--txt); text-decoration: none; font-size: 14px; font-weight: 600;

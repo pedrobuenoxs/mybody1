@@ -2,8 +2,8 @@
    Medico e paciente veem abas diferentes (o medico escreve o prontuario;
    o paciente le e escreve o dia a dia). Cada aba e um arquivo em telas/. */
 
-import { useEffect, useState, type ComponentType } from "react";
-import { Navigate, NavLink, Route, Routes, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { api, mensagem, type Ficha as FichaApi, type Papel } from "../api";
 import { Aviso } from "../componentes";
 import { useSessao } from "../sessao";
@@ -28,14 +28,14 @@ const ABAS: Record<Papel, Aba[]> = {
     { rota: "exames", rotulo: "Exames", tela: Exames },
     { rota: "saude", rotulo: "Doenças e remédios", tela: Saude },
     { rota: "evolucao", rotulo: "Evolução", tela: Evolucao },
-    { rota: "diario", rotulo: "Diário do paciente", tela: Diario },
+    { rota: "diario", rotulo: "Diário", tela: Diario },
     { rota: "dados", rotulo: "Dados", tela: Dados },
   ],
   paciente: [
     { rota: "corpo", rotulo: "Meu corpo", tela: Corpo },
     { rota: "diario", rotulo: "Diário", tela: Diario },
     { rota: "exames", rotulo: "Exames", tela: Exames },
-    { rota: "saude", rotulo: "Remédios e doenças", tela: Saude },
+    { rota: "saude", rotulo: "Doenças e remédios", tela: Saude },
     { rota: "evolucao", rotulo: "Evolução", tela: Evolucao },
     { rota: "dados", rotulo: "Meus dados", tela: Dados },
   ],
@@ -84,6 +84,28 @@ function Casca() {
   const ir = useNavigate();
   const perfil = lePerfil(dados["mybody_profile"]);
   const abas = ABAS[papel];
+  const barra = useRef<HTMLElement>(null);
+  const [temMais, setTemMais] = useState(false);
+  const { pathname } = useLocation();
+
+  /* barra de abas no celular: o medico tem 7, nem todas cabem. A borda
+     direita esmaece enquanto ha aba escondida, e a aba aberta rola para a vista. */
+  useEffect(() => {
+    const b = barra.current;
+    if (!b) return;
+    const confere = () => setTemMais(b.scrollLeft + b.clientWidth < b.scrollWidth - 4);
+    confere();
+    b.addEventListener("scroll", confere, { passive: true });
+    addEventListener("resize", confere);
+    return () => {
+      b.removeEventListener("scroll", confere);
+      removeEventListener("resize", confere);
+    };
+  }, [!perfil]); /* a barra so existe depois do cadastro */
+  useEffect(() => {
+    const on = barra.current?.querySelector<HTMLElement>("a.on");
+    if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname]);
 
   async function voltar() {
     if (!(await salvaTudo()) && !confirm("Algumas alterações ainda não foram salvas. Sair mesmo assim?")) return;
@@ -104,7 +126,7 @@ function Casca() {
       <div className="ficha-titulo">
         <h1>{papel === "medico" ? perfil?.nome || nome : "Minha ficha"}</h1>
       </div>
-      <nav className="ficha-abas" aria-label="Partes da ficha">
+      <nav ref={barra} className={temMais ? "ficha-abas mais" : "ficha-abas"} aria-label="Partes da ficha">
         {abas.map((a) => (
           <NavLink key={a.rota} to={`/ficha/${encodeURIComponent(id)}/${a.rota}`} className={({ isActive }) => (isActive ? "on" : "")}>
             {a.rotulo}

@@ -57,7 +57,7 @@ function Humor() {
         </section>
       )}
       <section className="cartao">
-        <h2>{medico ? "Humor relatado pelo paciente" : "Registros"}</h2>
+        <h2>{medico ? "Humor relatado pelo paciente" : "Seus registros de humor"}</h2>
         <ListaHumor itens={ordenada} remove={medico ? undefined : remove} vazio="Nenhum registro de humor ainda." />
       </section>
     </>
@@ -143,12 +143,12 @@ function Ciclo({ medico }: { medico: boolean }) {
           </button>
         )}
       </section>
-      {g.lmp && <Previsao g={g} />}
+      {g.lmp && <Previsao g={g} medico={medico} />}
     </>
   );
 }
 
-function Previsao({ g }: { g: CicloSalvo }) {
+function Previsao({ g, medico }: { g: CicloSalvo; medico: boolean }) {
   const [mes, setMes] = useState(() => {
     const t = new Date();
     return { y: t.getFullYear(), m: t.getMonth() };
@@ -179,8 +179,15 @@ function Previsao({ g }: { g: CicloSalvo }) {
             {fmtDM(p.fertilDe)} – {fmtDM(p.fertilAte)}
           </b>
         </div>
+        {/* a conta e a fonte, como nas outras regras (diario-ciclo.ts, porte fiel
+            do legado). A lista usa -5 a +1 dias e o calendario -4 a +1: as duas
+            vem do app antigo; qual janela mostrar e pergunta para o autor (Q3). */}
         <p className="dia-obs">
-          Estimativa baseada em ciclo regular — não serve como método contraceptivo. Ciclos variam; converse com seu ginecologista.
+          Ovulação estimada 14 dias antes da próxima menstruação
+          {medico ? " (fase lútea fixa de 14 dias; ciclo padrão 28/5 dias quando não informado)" : ""}. Janela fértil mostrada: 5 dias
+          antes até 1 dia depois da ovulação; no estudo de referência, a gravidez só ocorreu nos 6 dias que terminam no dia da ovulação
+          (Wilcox et al., N Engl J Med 1995). Estimativa por calendário, supõe ciclo regular — não serve como método contraceptivo.
+          {medico ? "" : " Ciclos variam; converse com seu ginecologista."}
         </p>
       </section>
       <section className="cartao">

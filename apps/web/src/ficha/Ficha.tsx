@@ -106,7 +106,7 @@ function Casca() {
       </div>
       <nav className="ficha-abas" aria-label="Partes da ficha">
         {abas.map((a) => (
-          <NavLink key={a.rota} to={a.rota} className={({ isActive }) => (isActive ? "on" : "")}>
+          <NavLink key={a.rota} to={`/ficha/${encodeURIComponent(id)}/${a.rota}`} className={({ isActive }) => (isActive ? "on" : "")}>
             {a.rotulo}
           </NavLink>
         ))}

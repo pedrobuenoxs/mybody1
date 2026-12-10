@@ -44,6 +44,8 @@ export function Exames() {
   }
 
   function remove(i: number) {
+    const e = leExames(ultimos.current["mybody_exams_v1"])[i];
+    if (!e || !confirm(`Remover o exame "${e.nome}"${e.f ? " e o arquivo anexado" : ""}?`)) return;
     /* o servidor apaga o anexo quando o exame sai da lista salva */
     grava("mybody_exams_v1", leExames(ultimos.current["mybody_exams_v1"]).filter((_, j) => j !== i));
   }

@@ -26,6 +26,17 @@ app.use("*", async (c, next) => {
   c.header("Referrer-Policy", "no-referrer");
   /* resposta da API (dado de saude) nao fica guardada no navegador */
   if (u.pathname.startsWith("/api/")) c.header("Cache-Control", "no-store");
+  /* paginas do app: o navegador so carrega o que vem do proprio site, e
+     nao fala com mais ninguem (um erro de codigo ou um endereco de fora
+     gravado na ficha nao conseguem mandar dado para terceiros).
+     blob: e data: sao as texturas do avatar e as fotos de ferida. */
+  else
+    c.header(
+      "Content-Security-Policy",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+        "connect-src 'self' blob: data:; font-src 'self'; worker-src 'self' blob:; object-src 'none'; " +
+        "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    );
 });
 
 /* Rotas publicas e de senha: no maximo N pedidos por minuto por IP

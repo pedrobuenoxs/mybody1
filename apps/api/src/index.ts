@@ -1,6 +1,7 @@
 import { Hono, type Context, type Next } from "hono";
 import { criaAuth } from "./auth";
 import { contas, ErroConta } from "./contas";
+import { prontuario } from "./prontuario";
 import type { Env } from "./env";
 
 type Sessao = { id: string; name: string; email: string; emailVerified: boolean; papel?: string };
@@ -109,7 +110,7 @@ app.post("/api/meus-medicos", limita, async (c) => {
   return c.json({ nome: m.nome });
 });
 app.delete("/api/meus-medicos/:id", async (c) => {
-  await contas(c.env, origem(c)).desvinculaMedico(c.get("usuario").id, c.req.param("id") ?? "");
+  await contas(c.env, origem(c)).desvinculaMedico(c.get("usuario"), c.req.param("id") ?? "");
   return c.json({ ok: true });
 });
 app.post("/api/convites-recebidos/:id/aceitar", async (c) => {
@@ -124,9 +125,21 @@ app.delete("/api/convites-recebidos/:id", async (c) => {
 /* medico */
 app.get("/api/meus-pacientes", async (c) => c.json(await contas(c.env, origem(c)).meusPacientes(c.get("usuario").id)));
 const porMedico = limitaEmail(async (c) => "medico:" + c.get("usuario").id);
-app.post("/api/meus-pacientes", porMedico, async (c) => {
+/* nova ficha: nome, e e-mail se quiser convidar ja (o convite conta no limite de e-mails) */
+app.post("/api/meus-pacientes", async (c) => {
   const b = await corpo<{ nome: string; email: string }>(c);
-  return c.json(await contas(c.env, origem(c)).convidaPaciente(c.get("usuario"), String(b.nome ?? ""), String(b.email ?? "")));
+  const email = String(b.email ?? "").trim();
+  const cria = async () => c.json(await contas(c.env, origem(c)).novoPaciente(c.get("usuario"), String(b.nome ?? ""), email || undefined));
+  if (!email) return cria();
+  let r: Response | undefined;
+  const parou = await porMedico(c, async () => {
+    r = await cria();
+  });
+  return parou ?? r!;
+});
+app.post("/api/meus-pacientes/:id/convite", porMedico, async (c) => {
+  const b = await corpo<{ email: string }>(c);
+  return c.json(await contas(c.env, origem(c)).convidaPaciente(c.get("usuario"), c.req.param("id") ?? "", String(b.email ?? "")));
 });
 app.delete("/api/meus-pacientes/:id", async (c) => {
   await contas(c.env, origem(c)).desvinculaPaciente(c.get("usuario").id, c.req.param("id") ?? "");
@@ -138,6 +151,14 @@ app.post("/api/convites-enviados/:id/reenviar", porMedico, async (c) => {
 app.delete("/api/convites-enviados/:id", async (c) => {
   await contas(c.env, origem(c)).cancelaConvite(c.get("usuario").id, c.req.param("id") ?? "");
   return c.json({ ok: true });
+});
+
+/* prontuario: medico com vinculo, ou o proprio paciente (decidido em prontuario.ts) */
+app.use("/api/prontuario/*", exigeSessao);
+app.get("/api/prontuario/:id", async (c) => c.json(await prontuario(c.env).le(c.get("usuario"), c.req.param("id") ?? "")));
+app.put("/api/prontuario/:id", async (c) => {
+  const b = await corpo<{ dados: unknown }>(c);
+  return c.json(await prontuario(c.env).grava(c.get("usuario"), c.req.param("id") ?? "", b.dados));
 });
 
 /* API que nao existe: 404 de verdade, nao a pagina do app */

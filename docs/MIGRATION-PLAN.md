@@ -35,13 +35,20 @@ limits, React login screens. The legacy app is no longer served (2026-12-10):
 it lives in `legacy/` as the reference for porting, and its D1 tables were
 dropped (`0003_sem_prontuario_antigo.sql`).
 
+## Phase 1c: the chart, with the legacy clinical view  `[x]` (2026-12-10)
+- [x] chart (`paciente`) independent of accounts; doctor opens one by name
+- [x] legacy clinical view embedded at `/prontuario/?p=`, saving to D1 per key
+- [x] email invite lets the patient claim a doctor-opened chart
+- [x] patient sees their chart; writes only daily data (server filter)
+
 ## Next: the patient's record in the new app  `[ ]`
-- [ ] per-patient clinical data in D1 (owned by the patient, readable by
-      linked doctors, clinical sections writable by doctors only)
+- [ ] per-key data → real tables (exams, meds, consultations, measurements)
+      so doctor-only writes are enforced per record, not per key
 - [ ] patient home: avatar (R3F) colored by their own systems
 - [ ] doctor: open a patient, record exams / medications / consultations
 - [ ] patient: daily data and vital signs; later smartwatch import
-- [ ] decide what to do with the legacy doctor-only records
+- [ ] merging two charts of the same person (today: no automatic merge)
+- [ ] wound photos to R2 (D1 caps a value at ~2 MB)
 
 ## Phase 2: clinical logic as a tested package  `[ ]`
 - [ ] `packages/clinical`: port 7901–8409 and 5429–5566 to TS, one
@@ -53,14 +60,14 @@ dropped (`0003_sem_prontuario_antigo.sql`).
 - [ ] 2b: `medidas` table, server-side longitudinal queries
 
 ## Phase 3: React app  `[ ]`
-Screen by screen, each behind a route, legacy still at `/legacy`:
+Screen by screen, each behind a route, replacing the embedded legacy view:
 - [ ] login + patient list
 - [ ] profile, conditions/meds, history
 - [ ] system sheets using `packages/clinical`
 - [ ] avatar in React Three Fiber (load the same GLBs, same transforms)
 - [ ] wounds/pain with UV anchoring; photos to R2
 - [ ] cycle, mood (decide with the author whether these stay)
-- [ ] PWA/offline (service worker), then retire `/legacy`
+- [ ] PWA/offline (service worker), then retire the embedded `/prontuario/`
 
 ## Phase 1.5: small but important  `[ ]`
 - [ ] import the doctor's existing Firebase data (one-off script: read his

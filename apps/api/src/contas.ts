@@ -5,9 +5,15 @@ import type { Env } from "./env";
    Todo SQL destas tabelas fica aqui. "eu" e sempre o id do usuario da
    sessao, nunca algo vindo do pedido.
 
-   Regra central: o medico so ve o paciente com quem tem VINCULO, e o
-   vinculo so nasce de um ato do paciente (digitar o codigo do medico, ou
-   aceitar o convite que chegou no e-mail dele). */
+   A ficha do paciente (tabela paciente) existe por si: o medico pode
+   abrir uma ficha so com o nome. Se a pessoa tiver conta, a ficha e dela
+   (paciente.user_id).
+
+   Regras centrais:
+   - o medico so ve a ficha com quem tem VINCULO;
+   - o vinculo nasce quando o medico abre a ficha, ou por um ato do
+     paciente (digitar o codigo do medico, aceitar o convite);
+   - a ficha de quem tem conta nunca ganha medico novo sem o paciente. */
 
 const DIA = 24 * 60 * 60 * 1000;
 const VALIDADE_CONVITE = 14 * DIA;
@@ -48,13 +54,33 @@ export function normalizaCodigo(c: string): string {
   return c.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-export type Eu = { id: string; nome: string; email: string; papel: "paciente" | "medico"; codigo: string | null };
+export type Eu = {
+  id: string;
+  nome: string;
+  email: string;
+  papel: "paciente" | "medico";
+  codigo: string | null;
+  /* a ficha do proprio paciente (so para paciente) */
+  ficha: string | null;
+};
 type Sessao = { id: string; name: string; email: string; emailVerified: boolean; papel?: string };
 
 export class ErroConta extends Error {
-  constructor(public codigo: string, public status: 400 | 403 | 404 | 409 | 429 = 400) {
+  constructor(public codigo: string, public status: 400 | 403 | 404 | 409 | 413 | 429 = 400) {
     super(codigo);
   }
+}
+
+function confereNome(nome: string): string {
+  nome = nome.trim();
+  if (!nome) throw new ErroConta("nome-obrigatorio");
+  if (nome.length > MAX_NOME || /[\r\n]/.test(nome)) throw new ErroConta("nome-longo");
+  return nome;
+}
+function confereEmail(email: string): string {
+  email = normalizaEmail(email);
+  if (email.length > MAX_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new ErroConta("email-invalido");
+  return email;
 }
 
 export function contas(env: Env, origem: string) {
@@ -63,12 +89,12 @@ export function contas(env: Env, origem: string) {
   async function conviteValido(token: string) {
     const c = await db
       .prepare(
-        `SELECT c.id, c.medico_id, c.email, c.nome, c.expira, c.usado_em, m.name AS medico
+        `SELECT c.id, c.medico_id, c.paciente_id, c.email, c.nome, c.expira, c.usado_em, m.name AS medico
            FROM convite c JOIN "user" m ON m.id = c.medico_id AND m.papel = 'medico'
           WHERE c.token_hash = ?`,
       )
       .bind(await sha256(token))
-      .first<{ id: string; medico_id: string; email: string; nome: string; expira: number; usado_em: number | null; medico: string }>();
+      .first<{ id: string; medico_id: string; paciente_id: string; email: string; nome: string; expira: number; usado_em: number | null; medico: string }>();
     if (!c) throw new ErroConta("convite-invalido", 404);
     if (c.usado_em) throw new ErroConta("convite-usado", 409);
     if (c.expira < Date.now()) throw new ErroConta("convite-expirado", 409);
@@ -84,15 +110,70 @@ export function contas(env: Env, origem: string) {
       assunto: `${medico} convidou você para o MYBODY`,
       ...modelo(
         `Olá, ${nome.split(" ")[0]}`,
-        `${medico} quer acompanhar sua saúde pelo MYBODY. Se você aceitar, ${medico} passa a ver seus dados no app e a registrar seus exames, remédios e consultas. O convite vale por 14 dias.`,
+        `${medico} quer acompanhar sua saúde pelo MYBODY. Se você aceitar, sua ficha passa a ser sua: você vê no app o que ${medico} registra e pode compartilhar com outros médicos. O convite vale por 14 dias.`,
         "Ver o convite",
         link,
       ),
     });
   }
 
+  /* A ficha do paciente com conta; cria na primeira vez. */
+  async function fichaDe(user: { id: string; name: string }): Promise<string> {
+    const ler = () => db.prepare("SELECT id FROM paciente WHERE user_id = ?").bind(user.id).first<{ id: string }>();
+    const tem = await ler();
+    if (tem) return tem.id;
+    await db
+      .prepare("INSERT INTO paciente (id, nome, user_id, criado_por, criado_em) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+      .bind(idNovo(), user.name, user.id, user.id, Date.now())
+      .run();
+    return (await ler())!.id;
+  }
+
+  /* Aceitar um convite: a ficha que o medico abriu passa a ser minha.
+     Se eu ja tenho uma ficha com dados ou com outro medico, nao da para
+     juntar as duas sozinho: o medico passa a acompanhar a MINHA ficha, e
+     a que ele tinha aberto continua com ele, como estava.
+     Tudo num batch: o primeiro comando marca o convite usado com uma
+     marca unica, e os outros so rodam se a marca for desta chamada. */
+  async function aceita(eu: Sessao, c: { id: string; medico_id: string; paciente_id: string }) {
+    if (eu.papel !== "paciente") throw new ErroConta("so-para-paciente", 403);
+    const minha = await db
+      .prepare(
+        `SELECT p.id,
+                EXISTS (SELECT 1 FROM prontuario r WHERE r.paciente_id = p.id) OR
+                EXISTS (SELECT 1 FROM vinculo v WHERE v.paciente_id = p.id) AS em_uso
+           FROM paciente p WHERE p.user_id = ?`,
+      )
+      .bind(eu.id)
+      .first<{ id: string; em_uso: number }>();
+    const marca = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    const desta = "EXISTS (SELECT 1 FROM convite WHERE id = ? AND usado_em = ?)";
+    const passos = [db.prepare("UPDATE convite SET usado_em = ? WHERE id = ? AND usado_em IS NULL").bind(marca, c.id)];
+    if (minha?.em_uso) {
+      passos.push(
+        db
+          .prepare(`INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em) SELECT ?, ?, 'convite', ? WHERE ${desta} ON CONFLICT DO NOTHING`)
+          .bind(c.medico_id, minha.id, Date.now(), c.id, marca),
+      );
+    } else {
+      if (minha) passos.push(db.prepare(`DELETE FROM paciente WHERE id = ? AND user_id = ? AND ${desta}`).bind(minha.id, eu.id, c.id, marca));
+      passos.push(
+        db.prepare(`UPDATE paciente SET user_id = ? WHERE id = ? AND user_id IS NULL AND ${desta}`).bind(eu.id, c.paciente_id, c.id, marca),
+      );
+    }
+    const r = await db.batch(passos);
+    if (!r[0]?.meta.changes) throw new ErroConta("convite-usado", 409);
+    if (!minha?.em_uso && !r[r.length - 1]?.meta.changes) {
+      /* a ficha ja tinha dono: so acompanha a minha */
+      await db
+        .prepare("INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em) VALUES (?, ?, 'convite', ?) ON CONFLICT DO NOTHING")
+        .bind(c.medico_id, await fichaDe(eu), Date.now())
+        .run();
+    }
+  }
+
   return {
-    /* quem sou eu; garante que o medico tenha um codigo */
+    /* quem sou eu; garante o codigo do medico e a ficha do paciente */
     async eu(user: Sessao): Promise<Eu> {
       const papel = user.papel === "medico" ? "medico" : "paciente";
       let codigo: string | null = null;
@@ -104,7 +185,8 @@ export function contas(env: Env, origem: string) {
           codigo = (await ler())?.codigo ?? null;
         }
       }
-      return { id: user.id, nome: user.name, email: user.email, papel, codigo };
+      const ficha = papel === "paciente" ? await fichaDe(user) : null;
+      return { id: user.id, nome: user.name, email: user.email, papel, codigo, ficha };
     },
 
     /* publico: mostra "Dra. Fulana" antes do paciente confirmar o codigo */
@@ -119,13 +201,14 @@ export function contas(env: Env, origem: string) {
 
     /* meus medicos + convites que chegaram para o meu e-mail */
     async meusMedicos(eu: Sessao) {
+      const ficha = await fichaDe(eu);
       const { results: medicos } = await db
         .prepare(
           `SELECT u.id, u.name AS nome, v.criado_em
              FROM vinculo v JOIN "user" u ON u.id = v.medico_id
             WHERE v.paciente_id = ? ORDER BY v.criado_em DESC`,
         )
-        .bind(eu.id)
+        .bind(ficha)
         .all<{ id: string; nome: string; criado_em: number }>();
       const { results: convites } = await db
         .prepare(
@@ -134,7 +217,7 @@ export function contas(env: Env, origem: string) {
               AND NOT EXISTS (SELECT 1 FROM vinculo v WHERE v.medico_id = c.medico_id AND v.paciente_id = ?)
             ORDER BY c.criado_em DESC`,
         )
-        .bind(normalizaEmail(eu.email), Date.now(), eu.id)
+        .bind(normalizaEmail(eu.email), Date.now(), ficha)
         .all<{ id: string; medico: string }>();
       return { medicos, convites };
     },
@@ -145,25 +228,18 @@ export function contas(env: Env, origem: string) {
       /* o paciente digitou o codigo: e ele autorizando */
       await db
         .prepare("INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em) VALUES (?, ?, 'codigo', ?) ON CONFLICT DO NOTHING")
-        .bind(m.id, eu.id, Date.now())
+        .bind(m.id, await fichaDe(eu), Date.now())
         .run();
       return m;
     },
     /* aceitar, dentro do app, um convite que chegou no meu e-mail */
     async aceitaConviteNoApp(eu: Sessao, conviteId: string) {
-      if (eu.papel !== "paciente") throw new ErroConta("so-para-paciente", 403);
-      if (!eu.emailVerified) throw new ErroConta("email-nao-confirmado", 403);
       const c = await db
-        .prepare("SELECT id, medico_id FROM convite WHERE id = ? AND email = ? AND usado_em IS NULL AND expira > ?")
+        .prepare("SELECT id, medico_id, paciente_id FROM convite WHERE id = ? AND email = ? AND usado_em IS NULL AND expira > ?")
         .bind(conviteId, normalizaEmail(eu.email), Date.now())
-        .first<{ id: string; medico_id: string }>();
+        .first<{ id: string; medico_id: string; paciente_id: string }>();
       if (!c) throw new ErroConta("convite-invalido", 404);
-      await db.batch([
-        db
-          .prepare("INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em) VALUES (?, ?, 'convite', ?) ON CONFLICT DO NOTHING")
-          .bind(c.medico_id, eu.id, Date.now()),
-        db.prepare("UPDATE convite SET usado_em = ? WHERE id = ?").bind(Date.now(), c.id),
-      ]);
+      await aceita(eu, c);
     },
     async recusaConvite(eu: Sessao, conviteId: string) {
       await db
@@ -171,92 +247,135 @@ export function contas(env: Env, origem: string) {
         .bind(Date.now(), conviteId, normalizaEmail(eu.email))
         .run();
     },
-    async desvinculaMedico(eu: string, medicoId: string) {
-      await db.prepare("DELETE FROM vinculo WHERE medico_id = ? AND paciente_id = ?").bind(medicoId, eu).run();
+    async desvinculaMedico(eu: Sessao, medicoId: string) {
+      await db.prepare("DELETE FROM vinculo WHERE medico_id = ? AND paciente_id = ?").bind(medicoId, await fichaDe(eu)).run();
     },
 
     /* ---------------- lado do medico ---------------- */
 
-    /* So pacientes vinculados (com nome e e-mail da conta) e os convites que
-       EU mandei (com o nome e o e-mail que EU digitei). Nada sobre contas
-       que nao me autorizaram. */
+    /* As fichas que eu acompanho e os convites que EU mandei. */
     async meusPacientes(eu: string) {
       const { results: pacientes } = await db
         .prepare(
-          `SELECT u.id, u.name AS nome, u.email, v.criado_em
-             FROM vinculo v JOIN "user" u ON u.id = v.paciente_id
-            WHERE v.medico_id = ? ORDER BY u.name COLLATE NOCASE`,
+          `SELECT p.id, p.nome, u.email, (p.user_id IS NOT NULL) AS tem_conta, v.criado_em,
+                  (SELECT MAX(r.atualizado) FROM prontuario r WHERE r.paciente_id = p.id) AS atualizado
+             FROM vinculo v JOIN paciente p ON p.id = v.paciente_id
+             LEFT JOIN "user" u ON u.id = p.user_id
+            WHERE v.medico_id = ? ORDER BY p.nome COLLATE NOCASE`,
         )
         .bind(eu)
-        .all<{ id: string; nome: string; email: string; criado_em: number }>();
+        .all<{ id: string; nome: string; email: string | null; tem_conta: number; criado_em: number; atualizado: number | null }>();
       const { results: convites } = await db
         .prepare(
-          `SELECT id, nome, email, criado_em, expira < ? AS expirado FROM convite
+          `SELECT id, paciente_id, nome, email, criado_em, expira < ? AS expirado FROM convite
             WHERE medico_id = ? AND usado_em IS NULL ORDER BY criado_em DESC`,
         )
         .bind(Date.now(), eu)
-        .all<{ id: string; nome: string; email: string; criado_em: number; expirado: number }>();
-      return { pacientes, convites: convites.map((c) => ({ ...c, expirado: !!c.expirado })) };
+        .all<{ id: string; paciente_id: string; nome: string; email: string; criado_em: number; expirado: number }>();
+      return {
+        pacientes: pacientes.map((p) => ({ ...p, tem_conta: !!p.tem_conta })),
+        convites: convites.map((c) => ({ ...c, expirado: !!c.expirado })),
+      };
     },
 
-    /* O medico convida pelo e-mail. A resposta e sempre a mesma, exista ou
-       nao conta com esse e-mail: o medico nao fica sabendo quem usa o app. */
-    async convidaPaciente(eu: { id: string; name: string }, nome: string, email: string) {
-      email = normalizaEmail(email);
-      nome = nome.trim();
-      if (!nome) throw new ErroConta("nome-obrigatorio");
-      if (nome.length > MAX_NOME) throw new ErroConta("nome-longo");
-      if (email.length > MAX_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new ErroConta("email-invalido");
+    /* Abre uma ficha so com o nome. Com e-mail, ja manda o convite. */
+    async novoPaciente(eu: { id: string; name: string }, nome: string, email?: string) {
+      nome = confereNome(nome);
+      if (email) email = confereEmail(email);
+      const id = idNovo();
+      const agora = Date.now();
+      await db.batch([
+        db.prepare("INSERT INTO paciente (id, nome, criado_por, criado_em) VALUES (?, ?, ?, ?)").bind(id, nome, eu.id, agora),
+        db.prepare("INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em) VALUES (?, ?, 'criou', ?)").bind(eu.id, id, agora),
+      ]);
+      if (!email) return { id, convite: null };
+      /* a ficha fica aberta mesmo se o convite nao sair (ex.: limite do dia) */
+      try {
+        await this.convidaPaciente(eu, id, email);
+        return { id, convite: "enviado" };
+      } catch (e) {
+        if (e instanceof ErroConta) return { id, convite: e.codigo };
+        throw e;
+      }
+    },
 
-      const token = tokenNovo();
-      const hash = await sha256(token);
+    /* Convite para o e-mail do paciente assumir a ficha. A resposta e sempre
+       a mesma, exista ou nao conta com esse e-mail: o medico nao fica
+       sabendo quem usa o app. */
+    async convidaPaciente(eu: { id: string; name: string }, pacienteId: string, email: string) {
+      email = confereEmail(email);
+      const p = await db
+        .prepare(
+          `SELECT p.nome, p.user_id FROM paciente p JOIN vinculo v ON v.paciente_id = p.id AND v.medico_id = ?
+            WHERE p.id = ?`,
+        )
+        .bind(eu.id, pacienteId)
+        .first<{ nome: string; user_id: string | null }>();
+      if (!p) throw new ErroConta("paciente-nao-encontrado", 404);
+      if (p.user_id) throw new ErroConta("ja-tem-conta", 409);
+
       const agora = Date.now();
       /* no maximo 30 convites por medico por dia (protege o nosso dominio de
          virar canal de spam) */
       const hoje = await db
         .prepare("SELECT COUNT(*) AS n FROM convite WHERE medico_id = ? AND criado_em > ?")
-        .bind(eu.id, agora - 24 * 60 * 60 * 1000)
+        .bind(eu.id, agora - DIA)
         .first<{ n: number }>();
       if ((hoje?.n ?? 0) >= LIMITE_CONVITES_DIA) throw new ErroConta("limite-de-convites", 429);
-      /* convite pendente deste medico para este e-mail? troca o token
-         (o link antigo deixa de valer) em vez de criar outro */
+
+      const token = tokenNovo();
+      const hash = await sha256(token);
+      /* um convite pendente por ficha: se ja existe, troca e-mail e link
+         (o link antigo deixa de valer) */
       const pendente = await db
-        .prepare("SELECT id, criado_em FROM convite WHERE medico_id = ? AND email = ? AND usado_em IS NULL")
-        .bind(eu.id, email)
-        .first<{ id: string; criado_em: number }>();
-      /* acabou de mandar? nao manda de novo (mesma resposta) */
-      if (pendente && agora - pendente.criado_em < ESPERA_REENVIO) return { situacao: "convite-enviado" as const };
+        .prepare("SELECT id, email, criado_em FROM convite WHERE medico_id = ? AND paciente_id = ? AND usado_em IS NULL")
+        .bind(eu.id, pacienteId)
+        .first<{ id: string; email: string; criado_em: number }>();
+      /* acabou de mandar para o mesmo e-mail? nao manda de novo (mesma resposta) */
+      if (pendente && pendente.email === email && agora - pendente.criado_em < ESPERA_REENVIO) return { situacao: "convite-enviado" as const };
       if (pendente) {
         await db
-          .prepare("UPDATE convite SET token_hash = ?, nome = ?, criado_em = ?, expira = ? WHERE id = ?")
-          .bind(hash, nome, agora, agora + VALIDADE_CONVITE, pendente.id)
+          .prepare("UPDATE convite SET token_hash = ?, email = ?, nome = ?, criado_em = ?, expira = ? WHERE id = ?")
+          .bind(hash, email, p.nome, agora, agora + VALIDADE_CONVITE, pendente.id)
           .run();
       } else {
         await db
-          .prepare("INSERT INTO convite (id, medico_id, email, nome, token_hash, criado_em, expira) VALUES (?, ?, ?, ?, ?, ?, ?)")
-          .bind(idNovo(), eu.id, email, nome, hash, agora, agora + VALIDADE_CONVITE)
+          .prepare(
+            "INSERT INTO convite (id, medico_id, paciente_id, email, nome, token_hash, criado_em, expira) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          )
+          .bind(idNovo(), eu.id, pacienteId, email, p.nome, hash, agora, agora + VALIDADE_CONVITE)
           .run();
       }
-      await mandaConvite(email, nome, eu.name, token);
+      await mandaConvite(email, p.nome, eu.name, token);
       return { situacao: "convite-enviado" as const };
     },
 
     async reenviaConvite(eu: { id: string; name: string }, conviteId: string) {
       const c = await db
-        .prepare("SELECT nome, email FROM convite WHERE id = ? AND medico_id = ? AND usado_em IS NULL")
+        .prepare("SELECT paciente_id, email FROM convite WHERE id = ? AND medico_id = ? AND usado_em IS NULL")
         .bind(conviteId, eu.id)
-        .first<{ nome: string; email: string }>();
+        .first<{ paciente_id: string; email: string }>();
       if (!c) throw new ErroConta("convite-invalido", 404);
-      return this.convidaPaciente(eu, c.nome, c.email);
+      return this.convidaPaciente(eu, c.paciente_id, c.email);
     },
     async cancelaConvite(eu: string, conviteId: string) {
       await db.prepare("DELETE FROM convite WHERE id = ? AND medico_id = ? AND usado_em IS NULL").bind(conviteId, eu).run();
     },
+    /* Tirar o paciente da minha lista. Ficha sem dono e sem outro medico
+       (aberta por mim e nunca assumida) e apagada junto com o prontuario. */
     async desvinculaPaciente(eu: string, pacienteId: string) {
-      await db.prepare("DELETE FROM vinculo WHERE medico_id = ? AND paciente_id = ?").bind(eu, pacienteId).run();
+      await db.batch([
+        db.prepare("DELETE FROM vinculo WHERE medico_id = ? AND paciente_id = ?").bind(eu, pacienteId),
+        db
+          .prepare(
+            `DELETE FROM paciente WHERE id = ? AND user_id IS NULL
+               AND NOT EXISTS (SELECT 1 FROM vinculo WHERE paciente_id = ?)`,
+          )
+          .bind(pacienteId, pacienteId),
+      ]);
     },
 
-    /* ---------------- pelo link do e-mail (sem login) ---------------- */
+    /* ---------------- pelo link do e-mail ---------------- */
 
     async leConvite(token: string) {
       const c = await conviteValido(token);
@@ -269,18 +388,7 @@ export function contas(env: Env, origem: string) {
     async aceitaPeloLink(eu: Sessao, token: string) {
       const c = await conviteValido(token);
       if (normalizaEmail(eu.email) !== c.email) throw new ErroConta("convite-de-outro-email", 403);
-      if (eu.papel !== "paciente") throw new ErroConta("so-para-paciente", 403);
-      /* tudo ou nada: marca o convite usado e cria o vinculo juntos */
-      const [r] = await db.batch([
-        db.prepare("UPDATE convite SET usado_em = ? WHERE id = ? AND usado_em IS NULL").bind(Date.now(), c.id),
-        db
-          .prepare(
-            `INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em)
-             SELECT ?, ?, 'convite', ? WHERE changes() = 1 ON CONFLICT DO NOTHING`,
-          )
-          .bind(c.medico_id, eu.id, Date.now()),
-      ]);
-      if (!r?.meta.changes) throw new ErroConta("convite-usado", 409);
+      await aceita(eu, c);
     },
   };
 }

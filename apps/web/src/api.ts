@@ -1,16 +1,17 @@
 /* Conversa com o Worker. Mesma origem: o cookie de sessao vai sozinho. */
 
 export type Papel = "paciente" | "medico";
-export type Eu = { id: string; nome: string; email: string; papel: Papel; codigo: string | null };
+export type Eu = { id: string; nome: string; email: string; papel: Papel; codigo: string | null; ficha: string | null };
 export type MeusMedicos = {
   medicos: { id: string; nome: string; criado_em: number }[];
   /* convites que chegaram para o meu e-mail, esperando eu aceitar */
   convites: { id: string; medico: string }[];
 };
 export type MeusPacientes = {
-  pacientes: { id: string; nome: string; email: string; criado_em: number }[];
+  /* as fichas que eu acompanho (com ou sem conta do paciente) */
+  pacientes: { id: string; nome: string; email: string | null; tem_conta: boolean; criado_em: number; atualizado: number | null }[];
   /* convites que eu mandei e ainda nao foram aceitos */
-  convites: { id: string; nome: string; email: string; criado_em: number; expirado: boolean }[];
+  convites: { id: string; paciente_id: string; nome: string; email: string; criado_em: number; expirado: boolean }[];
 };
 export type ConviteLido = { medico: string; nome: string; email: string; temConta: boolean };
 
@@ -66,7 +67,10 @@ export const api = {
 
   /* medico */
   meusPacientes: () => pede<MeusPacientes>("GET", "/api/meus-pacientes"),
-  convidarPaciente: (nome: string, email: string) => pede("POST", "/api/meus-pacientes", { nome, email }),
+  /* abre uma ficha so com o nome; com e-mail, ja convida */
+  novoPaciente: (nome: string, email: string) =>
+    pede<{ id: string; convite: string | null }>("POST", "/api/meus-pacientes", { nome, email: email.trim() || undefined }),
+  convidarParaFicha: (pacienteId: string, email: string) => pede("POST", `/api/meus-pacientes/${id(pacienteId)}/convite`, { email }),
   desvincularPaciente: (pacienteId: string) => pede("DELETE", `/api/meus-pacientes/${id(pacienteId)}`),
   reenviarConvite: (conviteId: string) => pede("POST", `/api/convites-enviados/${id(conviteId)}/reenviar`),
   cancelarConvite: (conviteId: string) => pede("DELETE", `/api/convites-enviados/${id(conviteId)}`),
@@ -92,7 +96,15 @@ const MENSAGENS: Record<string, string> = {
   "email-nao-confirmado": "Confirme seu e-mail antes de aceitar.",
   "so-para-paciente": "Isso é só para contas de paciente.",
   "so-para-medico": "Isso é só para contas de médico.",
+  "paciente-nao-encontrado": "Não achei esse paciente.",
+  "ja-tem-conta": "Esse paciente já tem conta.",
+  "limite-de-convites": "Você chegou ao limite de 30 convites por dia. Tente amanhã.",
 };
+
+/* abre a ficha (o prontuario do app antigo, em /prontuario/) */
+export function abrirFicha(pacienteId: string) {
+  location.href = `/prontuario/?p=${encodeURIComponent(pacienteId)}`;
+}
 
 export function mensagem(e: unknown): string {
   if (e instanceof ErroApi) {

@@ -167,20 +167,77 @@ describe("paciente se vincula pelo codigo do medico", () => {
   });
 });
 
+describe("medico abre ficha so com o nome", () => {
+  it("a ficha aparece na lista na hora, e o medico le e grava o prontuario", async () => {
+    const m = await cria("medico");
+    const r = await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Seu Joaquim" } });
+    expect(r.json).toMatchObject({ convite: null });
+    const id = r.json.id as string;
+    expect((await chama("/api/meus-pacientes", { cookie: m.cookie })).json.pacientes).toMatchObject([
+      { id, nome: "Seu Joaquim", email: null, tem_conta: false },
+    ]);
+    expect((await chama(`/api/prontuario/${id}`, { cookie: m.cookie })).json).toEqual({ id, nome: "Seu Joaquim", papel: "medico", dados: {} });
+
+    const perfil = JSON.stringify({ nome: "Joaquim Silva", sexo: "Masculino", nascimento: "1950-03-02" });
+    const sistemas = JSON.stringify({ renal: { status: "warn", fis: [] } });
+    const g = await chama(`/api/prontuario/${id}`, {
+      method: "PUT",
+      cookie: m.cookie,
+      body: { dados: { mybody_profile: perfil, mybody_systems_v1: sistemas, chave_inventada: "x", updatedAt: 1 } },
+    });
+    expect(g.status).toBe(200);
+    const lido = (await chama(`/api/prontuario/${id}`, { cookie: m.cookie })).json;
+    expect(lido.dados).toEqual({ mybody_profile: perfil, mybody_systems_v1: sistemas });
+    /* o nome da lista acompanha o perfil */
+    expect(lido.nome).toBe("Joaquim Silva");
+  });
+
+  it("outro medico, outro paciente e quem nao esta logado nao veem a ficha", async () => {
+    const m = await cria("medico");
+    const outro = await cria("medico");
+    const p = await cria("paciente");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Ana" } })).json.id;
+    for (const cookie of [outro.cookie, p.cookie]) {
+      expect((await chama(`/api/prontuario/${id}`, { cookie })).status).toBe(404);
+      expect((await chama(`/api/prontuario/${id}`, { method: "PUT", cookie, body: { dados: { mybody_profile: "{}" } } })).status).toBe(404);
+    }
+    expect((await chama(`/api/prontuario/${id}`)).status).toBe(401);
+  });
+
+  it("tirar da lista apaga a ficha que ninguem mais acompanha", async () => {
+    const m = await cria("medico");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Temp" } })).json.id;
+    await chama(`/api/prontuario/${id}`, { method: "PUT", cookie: m.cookie, body: { dados: { mybody_profile: "{}" } } });
+    await chama(`/api/meus-pacientes/${id}`, { method: "DELETE", cookie: m.cookie });
+    const db = (env as unknown as Env).DB;
+    expect(await db.prepare("SELECT 1 FROM paciente WHERE id = ?").bind(id).first()).toBeNull();
+    expect(await db.prepare("SELECT 1 FROM prontuario WHERE paciente_id = ?").bind(id).first()).toBeNull();
+  });
+
+  it("valor grande demais e recusado", async () => {
+    const m = await cria("medico");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Fotos" } })).json.id;
+    const r = await chama(`/api/prontuario/${id}`, { method: "PUT", cookie: m.cookie, body: { dados: { mybody_fotos_v1: "x".repeat(2_000_000) } } });
+    expect(r.status).toBe(413);
+  });
+});
+
 describe("medico convida o paciente pelo e-mail", () => {
-  it("e-mail sem conta: o paciente abre o link, cria a conta com o codigo e aceita", async () => {
+  it("e-mail sem conta: o paciente cria a conta pelo link e a ficha do medico vira dele", async () => {
     const m = await cria("medico", "Dra. Eva");
     const email = unico("novo");
     const r = await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Davi", email: email.toUpperCase() } });
-    expect(r.json).toEqual({ situacao: "convite-enviado" });
+    expect(r.json).toMatchObject({ convite: "enviado" });
+    const ficha = r.json.id as string;
+    await chama(`/api/prontuario/${ficha}`, { method: "PUT", cookie: m.cookie, body: { dados: { mybody_exams_v1: "[1]" } } });
 
     const token = tokenDoConvite(email);
     expect(linkDoEmail(email)).toBe(`${BASE}/convite#${token}`);
 
-    /* o medico ve o convite que mandou, mas nao o link, e ainda nao ve paciente */
+    /* o medico ve a ficha e o convite, mas nao o link */
     const lista = (await chama("/api/meus-pacientes", { cookie: m.cookie })).json;
-    expect(lista.pacientes).toEqual([]);
-    expect(lista.convites).toMatchObject([{ nome: "Davi", email, expirado: false }]);
+    expect(lista.pacientes).toMatchObject([{ id: ficha, tem_conta: false }]);
+    expect(lista.convites).toMatchObject([{ nome: "Davi", email, paciente_id: ficha, expirado: false }]);
     expect(JSON.stringify(lista)).not.toContain(token);
 
     expect((await chama("/api/convites/ler", { method: "POST", body: { token } })).json).toEqual({
@@ -193,26 +250,53 @@ describe("medico convida o paciente pelo e-mail", () => {
     expect((await chama("/api/convites/aceitar", { method: "POST", cookie: davi.cookie, body: { token } })).status).toBe(200);
     /* link usado nao serve de novo */
     expect((await chama("/api/convites/aceitar", { method: "POST", cookie: davi.cookie, body: { token } })).status).toBe(409);
-    const login = { cookie: davi.cookie };
-    expect((await chama("/api/meus-medicos", { cookie: login.cookie })).json.medicos).toMatchObject([{ nome: "Dra. Eva" }]);
+
+    /* a ficha agora e do Davi: ele ve o que a medica registrou */
+    const eu = (await chama("/api/eu", { cookie: davi.cookie })).json;
+    expect(eu.ficha).toBe(ficha);
+    expect((await chama(`/api/prontuario/${ficha}`, { cookie: davi.cookie })).json).toMatchObject({ papel: "paciente", dados: { mybody_exams_v1: "[1]" } });
+    expect((await chama("/api/meus-medicos", { cookie: davi.cookie })).json.medicos).toMatchObject([{ nome: "Dra. Eva" }]);
     const depois = (await chama("/api/meus-pacientes", { cookie: m.cookie })).json;
-    expect(depois.pacientes).toMatchObject([{ nome: "Davi" }]);
+    expect(depois.pacientes).toMatchObject([{ id: ficha, tem_conta: true, email }]);
     expect(depois.convites).toEqual([]);
   });
 
-  it("e-mail com conta: mesma resposta ao medico, e ele so ve depois do aceite do paciente", async () => {
+  it("o paciente ve tudo, mas so grava o proprio dia a dia", async () => {
+    const m = await cria("medico");
+    const email = unico("so-le");
+    const ficha = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Lu", email } })).json.id;
+    await chama(`/api/prontuario/${ficha}`, { method: "PUT", cookie: m.cookie, body: { dados: { mybody_exams_v1: "[\"medico\"]" } } });
+    const token = tokenDoConvite(email);
+    const lu = await cria("paciente", "Lu", email);
+    expect((await chama("/api/convites/aceitar", { method: "POST", cookie: lu.cookie, body: { token } })).status).toBe(200);
+    await chama(`/api/prontuario/${ficha}`, {
+      method: "PUT",
+      cookie: lu.cookie,
+      body: { dados: { mybody_exams_v1: "[\"paciente\"]", mybody_mood_v1: "[\"bem\"]" } },
+    });
+    const d = (await chama(`/api/prontuario/${ficha}`, { cookie: m.cookie })).json.dados;
+    expect(d.mybody_exams_v1).toBe("[\"medico\"]");
+    expect(d.mybody_mood_v1).toBe("[\"bem\"]");
+  });
+
+  it("e-mail com conta: a ficha do medico fica com ele; a do paciente so com o aceite", async () => {
     const m = await cria("medico", "Dr. Gil");
     const p = await cria("paciente", "Hana");
+    const minha = (await chama("/api/eu", { cookie: p.cookie })).json.ficha as string;
+    await chama(`/api/prontuario/${minha}`, { method: "PUT", cookie: p.cookie, body: { dados: { mybody_mood_v1: "[1]" } } });
+
     const r = await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "outro nome", email: p.email } });
-    expect(r.json).toEqual({ situacao: "convite-enviado" });
-    expect((await chama("/api/meus-pacientes", { cookie: m.cookie })).json.pacientes).toEqual([]);
+    expect(r.json).toMatchObject({ convite: "enviado" });
+    /* o medico nao ganha acesso a ficha da Hana */
+    expect((await chama(`/api/prontuario/${minha}`, { cookie: m.cookie })).status).toBe(404);
 
     const meus = (await chama("/api/meus-medicos", { cookie: p.cookie })).json;
     expect(meus.medicos).toEqual([]);
     expect(meus.convites).toMatchObject([{ medico: "Dr. Gil" }]);
 
     expect((await chama(`/api/convites-recebidos/${meus.convites[0].id}/aceitar`, { method: "POST", cookie: p.cookie })).status).toBe(200);
-    expect((await chama("/api/meus-pacientes", { cookie: m.cookie })).json.pacientes).toMatchObject([{ nome: "Hana" }]);
+    /* a Hana ja tinha ficha com dados: o medico passa a acompanhar a dela */
+    expect((await chama(`/api/prontuario/${minha}`, { cookie: m.cookie })).json.dados).toEqual({ mybody_mood_v1: "[1]" });
     expect((await chama("/api/meus-medicos", { cookie: p.cookie })).json.convites).toEqual([]);
   });
 
@@ -228,23 +312,29 @@ describe("medico convida o paciente pelo e-mail", () => {
     expect((await chama("/api/convites/aceitar", { method: "POST", body: { token } })).status).toBe(401);
     expect((await chama("/api/convites/aceitar", { method: "POST", cookie: outro.cookie, body: { token } })).status).toBe(403);
     expect((await chama("/api/convites/aceitar", { method: "POST", cookie: p.cookie, body: { token } })).status).toBe(200);
-    expect((await chama("/api/meus-pacientes", { cookie: m.cookie })).json.pacientes).toHaveLength(1);
+    /* a ficha vazia do Ivo da lugar a ficha que o medico abriu */
+    const ficha = (await chama("/api/eu", { cookie: p.cookie })).json.ficha;
+    expect((await chama(`/api/prontuario/${ficha}`, { cookie: m.cookie })).status).toBe(200);
   });
 
-  it("paciente recusa o convite, e o medico continua sem ver", async () => {
+  it("paciente recusa o convite, e o medico continua sem ver a ficha dele", async () => {
     const m = await cria("medico");
     const p = await cria("paciente");
+    const minha = (await chama("/api/eu", { cookie: p.cookie })).json.ficha;
     await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Jo", email: p.email } });
     const id = (await chama("/api/meus-medicos", { cookie: p.cookie })).json.convites[0].id;
     await chama(`/api/convites-recebidos/${id}`, { method: "DELETE", cookie: p.cookie });
     expect((await chama(`/api/convites-recebidos/${id}/aceitar`, { method: "POST", cookie: p.cookie })).status).toBe(404);
-    expect((await chama("/api/meus-pacientes", { cookie: m.cookie })).json.pacientes).toEqual([]);
+    expect((await chama(`/api/prontuario/${minha}`, { cookie: m.cookie })).status).toBe(404);
   });
 
-  it("reenviar troca o link: o antigo deixa de abrir; token inventado nao abre", async () => {
+  it("convidar depois, pela ficha; reenviar troca o link; token inventado nao abre", async () => {
     const m = await cria("medico");
     const email = unico("dois-links");
-    await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Fia", email } });
+    const ficha = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Fia" } })).json.id;
+    expect((await chama(`/api/meus-pacientes/${ficha}/convite`, { method: "POST", cookie: m.cookie, body: { email } })).json).toEqual({
+      situacao: "convite-enviado",
+    });
     const t1 = tokenDoConvite(email);
     const id = (await chama("/api/meus-pacientes", { cookie: m.cookie })).json.convites[0].id;
     const reenvia = () => chama(`/api/convites-enviados/${id}/reenviar`, { method: "POST", cookie: m.cookie });
@@ -262,17 +352,26 @@ describe("medico convida o paciente pelo e-mail", () => {
     expect((await chama("/api/convites/ler", { method: "POST", body: {} })).status).toBe(404);
   });
 
-  it("no maximo 30 convites por medico por dia", async () => {
+  it("medico nao convida para ficha que nao e dele", async () => {
+    const m1 = await cria("medico");
+    const m2 = await cria("medico");
+    const ficha = (await chama("/api/meus-pacientes", { method: "POST", cookie: m1.cookie, body: { nome: "X" } })).json.id;
+    expect((await chama(`/api/meus-pacientes/${ficha}/convite`, { method: "POST", cookie: m2.cookie, body: { email: unico("y") } })).status).toBe(404);
+  });
+
+  it("no maximo 30 convites por medico por dia (a ficha abre mesmo assim)", async () => {
     const m = await cria("medico");
     const agora = Date.now();
     const db = (env as unknown as Env).DB;
+    const ficha = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Base" } })).json.id;
     for (let i = 0; i < 30; i++)
       await db
-        .prepare("INSERT INTO convite (id, medico_id, email, nome, token_hash, criado_em, expira) VALUES (?, ?, ?, 'x', ?, ?, ?)")
-        .bind(`lote-${m.id}-${i}`, m.id, `lote${i}@teste.dev`, `h-${m.id}-${i}`, agora, agora + 1e9)
+        .prepare("INSERT INTO convite (id, medico_id, paciente_id, email, nome, token_hash, criado_em, expira) VALUES (?, ?, ?, ?, 'x', ?, ?, ?)")
+        .bind(`lote-${m.id}-${i}`, m.id, ficha, `lote${i}@teste.dev`, `h-${m.id}-${i}`, agora, agora + 1e9)
         .run();
     const r = await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Um a mais", email: unico("mais") } });
-    expect(r.status).toBe(429);
+    expect(r.json).toMatchObject({ convite: "limite-de-convites" });
+    expect(r.json.id).toBeTruthy();
   });
 
   it("um medico nao manda mais de 5 convites por minuto", async () => {

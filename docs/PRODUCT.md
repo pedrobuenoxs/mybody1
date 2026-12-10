@@ -22,14 +22,22 @@ it to be **an app the patient uses, shared with their doctors**:
   sees nothing until a patient links to it, so the harm is limited to
   someone posing as a doctor to a patient who trusts them.
 - Each doctor has a short public **code** (6 characters, no 0/O/1/I/L).
-- **A link (vinculo) is only ever created by a patient action**:
-  - the patient types the doctor's code (or opens the doctor's shared link,
-    which pre-fills the code; the patient still confirms);
-  - the doctor **invites by email**: the invite goes to the patient's
-    inbox, never to the doctor. The patient opens it, gets a login code at
-    that same email (creating the account if needed), then accepts.
-    A patient who already has an account also sees the invite inside the
-    app and can accept or refuse there.
+- **The chart (ficha) exists on its own** (decided 2026-12-10). A doctor
+  opens a chart with just the patient's name ("Novo paciente"), no email,
+  no account: like a paper chart. The doctor records everything in it.
+  The doctor who opened it is linked to it (`origem: criou`).
+- The doctor may add an email (at creation or later) to **invite the
+  patient to claim the chart**: the invite goes to the patient's inbox,
+  never to the doctor. The patient opens it, gets a login code at that
+  email (creating the account if needed), and accepts: the chart becomes
+  theirs (they see it in the app and can share it with other doctors).
+  If the patient already has a chart in use, the doctor is linked to the
+  patient's chart instead, and the doctor's own chart stays with the
+  doctor (no automatic merge).
+- **A patient account's chart never gets a new doctor without the
+  patient**: the patient types the doctor's code (or opens the doctor's
+  shared link, which pre-fills it and still asks), or accepts an invite
+  (in the app or from the email).
 - The doctor gets the same answer ("convite enviado") whether or not the
   email has an account: the app never tells a doctor who uses it.
 - Either side can remove the link at any time; the doctor then loses access.

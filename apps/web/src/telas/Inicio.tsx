@@ -29,7 +29,7 @@ export function Inicio() {
       </div>
       {/* ?medico=CODIGO (do link do medico ou da criacao de conta) so preenche o
           campo: o paciente ainda confirma que quer compartilhar */}
-      {eu.papel === "medico" ? <PainelMedico eu={eu} /> : <PainelPaciente codigoInicial={q.get("medico") ?? ""} />}
+      {eu.papel === "medico" ? <PainelMedico eu={eu} /> : <PainelPaciente codigoInicial={q.get("medico") ?? ""} ficha={eu.ficha} />}
     </main>
   );
 }

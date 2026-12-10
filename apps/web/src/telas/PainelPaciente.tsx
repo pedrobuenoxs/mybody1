@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, mensagem, type MeusMedicos } from "../api";
+import { abrirFicha, api, mensagem, type MeusMedicos } from "../api";
 import { Aviso, iniciais, useMedicoDoCodigo } from "../componentes";
 
-export function PainelPaciente({ codigoInicial }: { codigoInicial: string }) {
+export function PainelPaciente({ codigoInicial, ficha }: { codigoInicial: string; ficha: string | null }) {
   const [dados, setDados] = useState<MeusMedicos | null>(null);
   const [erro, setErro] = useState("");
 
@@ -45,7 +45,12 @@ export function PainelPaciente({ codigoInicial }: { codigoInicial: string }) {
 
       <section className="cartao">
         <h2>Seu corpo</h2>
-        <p className="miudo">Seu avatar, seus exames e o acompanhamento dos seus médicos vão aparecer aqui.</p>
+        <p className="miudo">Seu avatar, seus exames e o que os seus médicos registram.</p>
+        {ficha && (
+          <button type="button" className="botao" onClick={() => abrirFicha(ficha)}>
+            Abrir minha ficha
+          </button>
+        )}
       </section>
 
       <section className="cartao">

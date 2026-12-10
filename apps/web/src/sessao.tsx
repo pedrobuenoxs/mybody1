@@ -29,6 +29,15 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
 
   const sair = useCallback(async () => {
     await api.sair().catch(() => {});
+    /* nada de ficha de paciente fica no aparelho depois de sair */
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k?.startsWith("mybody_")) localStorage.removeItem(k);
+      }
+    } catch {
+      /* navegador sem localStorage: nada a limpar */
+    }
     setEu(null);
   }, []);
 

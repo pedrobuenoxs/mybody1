@@ -136,3 +136,6 @@ button { font-family: inherit; cursor: pointer; }
 a { color: var(--red); }
 
 .campo-codigo { font-size: 26px; letter-spacing: 10px; text-align: center; font-weight: 700; }
+
+/* linha da lista que abre a ficha */
+.item-abrir { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }

@@ -21,9 +21,13 @@ avatar e a ficha clínica estão sendo trazidos do app antigo para o novo.
   **Sou médico**. Você ganha um **código** (ex.: `K7M2QX`).
 - **Paciente:** cria a conta escolhendo **Sou paciente** e digita o código
   do médico. O app mostra o nome do médico para ele conferir.
-- **Ou o médico convida o paciente** pelo e-mail. O convite chega no
-  e-mail do paciente; ele abre, entra com o código e aceita. Só depois do
-  aceite o paciente aparece na lista do médico.
+- **O médico abre a ficha só com o nome** ("Novo paciente"), sem e-mail e
+  sem conta do paciente, como uma ficha de papel. A ficha abre com o
+  avatar, os sistemas, exames, feridas: tudo do app antigo, agora salvo no
+  servidor (o "Salvo ✓" no alto da tela confirma).
+- **Se quiser, o médico convida o paciente** pelo e-mail (na hora ou
+  depois). O paciente abre o convite, entra com o código e aceita: a ficha
+  passa a ser dele, e ele vê no app o que o médico registra.
 - **Não existe senha.** Para entrar, digite o e-mail: chega um código de 6
   números, que vale por 10 minutos.
 - O médico só vê os pacientes vinculados a ele. O paciente pode remover um

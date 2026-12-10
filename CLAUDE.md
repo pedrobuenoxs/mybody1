@@ -18,13 +18,15 @@ developer: prefer the simplest thing that works, and few moving parts.
 | Area | State |
 |---|---|
 | Accounts | **live**: patient / doctor sign-up, doctor code, passwordless login (6-digit code by email), doctor invites patient by email (Resend), the patient's accept creates the link (`apps/api/src/contas.ts`, `apps/web/src/telas/`) |
-| Patient clinical data | next: see `docs/MIGRATION-PLAN.md` |
+| Patient chart | **live**: doctor opens a chart by name only; the legacy clinical view is embedded at `/prontuario/?p=` and saves to D1 (`apps/api/src/prontuario.ts`, `apps/web/prontuario/ponte.js`, `apps/web/scripts/prontuario.mjs`); an email invite lets the patient claim it |
 | Avatar | to port from `legacy/` to React Three Fiber |
 | Clinical calculations | to port from `legacy/index.html` to TS with parity tests |
 
 `legacy/` is the original single-file app (1.9 MB `index.html`, vanilla JS,
-three.js r128) and its 3D assets. **It is not served**; it is the reference
-for porting. `docs/LEGACY-MAP.md` is its line map: use it instead of reading
+three.js r128) and its 3D assets. It is the reference for porting, and the
+web build serves a patched copy of it as the clinical view (see
+`docs/ARCHITECTURE.md`). Never edit the copy: change the patches in
+`apps/web/scripts/prontuario.mjs`. `docs/LEGACY-MAP.md` is its line map: use it instead of reading
 the file. Lines 798–4437 are vendored three.js / GLTFLoader / base64 GLB:
 **never read them**.
 
@@ -43,7 +45,7 @@ the file. Lines 798–4437 are vendored three.js / GLTFLoader / base64 GLB:
 4. **Patient data is health data (LGPD "dado sensível").** Never log it,
    never send it to third parties, never put real patient data in fixtures,
    tests, screenshots or commits. **A doctor reaches a patient's data only
-   through a vinculo, which only the patient creates; the user id always comes from the session.**
+   through a vinculo to the chart (he opened it, or the patient linked him); a patient account's chart gets a new doctor only by the patient's action. The user id always comes from the session.**
    See `docs/ARCHITECTURE.md`. D1 is outside Brazil; the privacy page says so.
 5. **Patients see, doctors write** the clinical record (exams, medications,
    consultations). Patients write their own daily data and vitals.
@@ -57,9 +59,12 @@ the file. Lines 798–4437 are vendored three.js / GLTFLoader / base64 GLB:
 apps/web/            Vite + React SPA (login, patient and doctor screens)
   src/api.ts         every call to the Worker + Portuguese error messages
   src/telas/         screens
+  prontuario/ponte.js  bridge: legacy clinical view <-> /api/prontuario
+  scripts/prontuario.mjs  build: patched copy of legacy/ at /prontuario/
 apps/api/            Cloudflare Worker: Hono, Better Auth, D1
   src/index.ts       routes, session and role guards, HTTPS redirect
   src/contas.ts      accounts, doctor codes, links, invites (all their SQL)
+  src/prontuario.ts  the clinical record: all its SQL, behind acesso()
   src/email.ts       Resend; the only third party: email, code / invite link, names
   migrations/        D1 migrations, never edit an applied one
   test/              vitest in the Workers runtime with a real local D1

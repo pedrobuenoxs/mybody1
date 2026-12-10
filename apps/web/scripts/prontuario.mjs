@@ -1,0 +1,61 @@
+/* Monta o prontuario (o app antigo) dentro do app novo, em
+   public/prontuario/ (gerado a cada build, fora do git).
+
+   O original em legacy/ nao muda. Aqui so se aplicam remendos pequenos,
+   cada um conferido: se o legacy mudar e um remendo nao encaixar, o build
+   para com erro, em vez de publicar algo quebrado. */
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const web = join(dirname(fileURLToPath(import.meta.url)), "..");
+const legacy = join(web, "..", "..", "legacy");
+const destino = join(web, "public", "prontuario");
+
+let html = readFileSync(join(legacy, "index.html"), "utf8");
+
+function remenda(nome, velho, novo) {
+  const n = html.split(velho).length - 1;
+  if (n !== 1) throw new Error(`remendo "${nome}": esperava achar 1 vez, achei ${n}`);
+  html = html.replace(velho, () => novo);
+}
+
+/* a ponte com o servidor no lugar da antiga ponte com o Firebase */
+remenda("ponte", '<script src="mybody-api.js?v=3"></script>', '<script src="ponte.js?v=1"></script>');
+
+/* abre direto a ficha pedida (sem a lista de pacientes do app antigo);
+   ficha nova, sem perfil: vai para o cadastro com o nome ja preenchido */
+remenda(
+  "abre a ficha",
+  "ptBind();show('pts');",
+  "ptBind();var _P=window.MYBODY_PRONTUARIO;" +
+    "if(_P){ptOpen(_P.id);if(!profile){novoPaciente=true;try{el('name').value=_P.nome||'';el('onbTitle').textContent='Dados do paciente';}catch(e){}show('onb');}else show('home');}" +
+    "else show('pts');",
+);
+
+/* "voltar para a lista" volta para o app novo, depois de salvar */
+remenda(
+  "voltar",
+  "el('toPts').onclick=function(){ptClose();show('pts');};",
+  "el('toPts').onclick=function(){if(window.MYBODY_PRONTUARIO){try{ptPersist();}catch(e){}window.MYBODY_PRONTUARIO.voltar();}else{ptClose();show('pts');}};",
+);
+
+/* sem a barra do "modo local" (backup, usar conta): aqui o servidor guarda tudo */
+remenda(
+  "barra do modo local",
+  "var b=el('lcBar');if(!b)return;",
+  "var b=el('lcBar');if(!b)return;if(window.MYBODY_PRONTUARIO){b.classList.add('hidden');return;}",
+);
+
+/* sem a abertura de 2 segundos */
+remenda("abertura", "reduce?700:2300", "window.MYBODY_PRONTUARIO?0:(reduce?700:2300)");
+
+/* clima desligado: mandaria a localizacao do aparelho para um servico de fora */
+remenda("clima", "if(!navigator.geolocation){cb(null);return;}", "cb(null);return;");
+
+rmSync(destino, { recursive: true, force: true });
+mkdirSync(destino, { recursive: true });
+writeFileSync(join(destino, "index.html"), html);
+cpSync(join(web, "prontuario", "ponte.js"), join(destino, "ponte.js"));
+for (const f of ["corpo.glb", "anatomia.glb", "rosto.jpg", "corpos"]) cpSync(join(legacy, f), join(destino, f), { recursive: true });
+console.log("prontuario montado em public/prontuario/");

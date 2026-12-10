@@ -56,24 +56,57 @@ Migrations live in `apps/api/migrations/`; never edit an applied one.
 - `user`, `session`, `account`, `verification`: Better Auth. `user.papel`
   is `paciente` (default) or `medico`.
 - `medico(user_id, codigo)`: the doctor's public 6-character code.
-- `vinculo(medico_id, paciente_id, origem, criado_em)`: the consent
-  record. **A doctor may see a patient's data only while a vinculo
-  exists**, and a vinculo is only inserted by a patient action (`origem`:
-  `codigo` or `convite`).
-- `convite(id, medico_id, email, nome, token_hash, criado_em, expira,
-  usado_em)`: a doctor's invite to an email address. It grants nothing by
-  itself. Only the SHA-256 of the token is stored; 14-day expiry; single
-  use; re-sending swaps the token (the old link dies). The token travels
-  in the URL fragment (`/convite#TOKEN`, never sent to the server on page
-  load) and then in POST bodies; `Referrer-Policy: no-referrer` on all
-  responses.
+- `paciente(id, nome, user_id, criado_por, criado_em)`: the chart. Exists
+  without an account (`user_id` NULL) when a doctor opens it by name; a
+  patient account has at most one chart (`user_id` UNIQUE), created on
+  first use.
+- `prontuario(paciente_id, chave, valor, atualizado, por)`: the clinical
+  record, one row per key of the legacy app (`mybody_profile`,
+  `mybody_systems_v1`, ...; the list is `CHAVES` in `src/prontuario.ts`),
+  value is the JSON text the legacy app writes. Max ~1.9 MB per value
+  (D1 limit): too many wound photos are refused with 413 until photos move
+  to R2.
+- `vinculo(medico_id, paciente_id → paciente.id, origem, criado_em)`: who
+  follows which chart. **A doctor may see a chart only while a vinculo
+  exists.** `origem`: `criou` (the doctor opened it), `codigo` (the
+  patient typed the doctor's code), `convite` (the patient accepted).
+- `convite(id, medico_id, paciente_id, email, nome, token_hash, criado_em,
+  expira, usado_em)`: a doctor's invite for that email to claim the chart.
+  It grants nothing by itself. Only the SHA-256 of the token is stored;
+  14-day expiry; single use; one pending invite per chart; re-sending swaps
+  the token (the old link dies). The token travels in the URL fragment
+  (`/convite#TOKEN`, never sent to the server on page load) and then in
+  POST bodies; `Referrer-Policy: no-referrer` on all responses.
 
 On the invite page the patient logs in (or creates the account) with a
-code sent to the invite's email, then accepts; accepting marks the invite
-used and inserts the vinculo in one D1 batch.
+code sent to the invite's email, then accepts. Accepting (`aceita` in
+`contas.ts`) runs in one D1 batch guarded by a unique mark on the invite:
+the doctor's chart gets `user_id` (and the patient's empty auto-created
+chart is dropped), or, if the patient's own chart is already in use, the
+doctor is linked to it instead.
 
-Clinical data per patient is the next step (see `docs/PRODUCT.md` and
-`docs/MIGRATION-PLAN.md`).
+## The clinical view (legacy, embedded)
+
+Until the React port, a chart opens in the legacy app at
+`/prontuario/?p=<id>`:
+
+- `apps/web/scripts/prontuario.mjs` (run by the web build) copies
+  `legacy/index.html` and its GLBs to `apps/web/public/prontuario/`
+  (git-ignored) and applies small patches, each asserted to match exactly
+  once: load `ponte.js` instead of the old Firebase bridge, open the given
+  chart directly (onboarding with the name pre-filled if it has no
+  profile), "Pacientes" goes back to the new app, no local-mode bar, no
+  splash, **weather off** (it sent the device location to open-meteo).
+- `apps/web/prontuario/ponte.js` runs first: fetches `/api/prontuario/<id>`,
+  clears every `mybody_*` key on the device, puts the chart in the
+  legacy's local mode, and sends changed keys back with `PUT` (debounced,
+  retried with backoff, "Salvo ✓" badge). Going back clears the chart from
+  the device once saved; logging out clears it too.
+- Writes: the doctor writes every key; the patient's writes are filtered
+  server-side to their own daily data (`PACIENTE_ESCREVE`: profile, mood,
+  check-in, cycle). Two people editing the same key at once: last write
+  wins (acceptable for now).
+- No request leaves our origin from the chart (checked in the browser).
 
 ## Access rules (enforced in code)
 
@@ -81,14 +114,17 @@ D1 has no row-level security, so:
 
 - The user id always comes from the session (`exigeSessao`), never from the
   request. Role routes are guarded by `exigePapel`.
-- All SQL for accounts and links lives in `apps/api/src/contas.ts`. Future
-  patient-data SQL must check the `vinculo` (doctor) or ownership (patient)
-  in the same query, inside one module, never ad hoc in routes.
+- All SQL for accounts, charts and links lives in `apps/api/src/contas.ts`;
+  all clinical-record SQL lives in `apps/api/src/prontuario.ts`, behind
+  `acesso()` (doctor: vinculo; patient: `paciente.user_id`). No access
+  answers like a missing chart (404).
 - `user.papel` is set once at sign-up (`input: false` plus a
   `databaseHooks` guard); update-user cannot change it.
 - `apps/api/test/contas.test.ts` proves: login needs the emailed code (wrong code, reuse and 3 misses fail; the login screen creates no account),
-  the role can't change, doctors only see linked patients, invites give no
-  access until the patient accepts, the doctor never sees the token and
+  the role can't change, doctors only see linked charts, other doctors and
+  patients get 404 on a chart, patient writes are filtered, an invite gives
+  no access to an existing patient's chart until they accept, a claimed
+  chart becomes the patient's, the doctor never sees the token and
   gets the same answer for any email, invite links are single-use and
   email-specific, invite and code emails are rate-limited, roles can't use
   each other's routes, no session or a forged cookie gets 401, http
@@ -96,6 +132,7 @@ D1 has no row-level security, so:
 
 ## The legacy app
 
-`legacy/` holds the original single-file app and its 3D assets. It is
-**not served**: it is the reference for porting the avatar and the clinical
-calculations. See `docs/LEGACY-MAP.md`.
+`legacy/` holds the original single-file app and its 3D assets, the
+reference for porting the avatar and the clinical calculations (see
+`docs/LEGACY-MAP.md`). It is not served as-is: the build serves a patched
+copy as the clinical view (above).

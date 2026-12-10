@@ -87,9 +87,16 @@ pnpm db:migrate:local  # create / update the local D1 tables
 pnpm dev               # build web, then wrangler dev on :8787 (needs apps/api/.dev.vars)
 pnpm test              # API tests
 pnpm typecheck
-pnpm db:migrate:remote # BEFORE a deploy that needs a new migration
-pnpm run deploy            # tests + typecheck + build + wrangler deploy
+pnpm db:migrate:remote # manual only; CI applies migrations itself
+pnpm run deploy            # manual fallback: tests + typecheck + build + wrangler deploy
 ```
+
+Normal deploys go through GitHub Actions on `origin`:
+`.github/workflows/ci.yml` tests every push and PR;
+`.github/workflows/deploy.yml` runs on push to `main`, waits for the
+owner's approval in the `production` environment, applies new D1 migrations,
+then `wrangler deploy`. Its Cloudflare token and account id are secrets of
+that environment. Merging to `main` is the deploy request.
 
 `apps/api/.dev.vars` (git-ignored) needs `BETTER_AUTH_SECRET=<any 32+ chars>`
 and `EMAIL_MODO=terminal` (emails are printed by `wrangler dev`).

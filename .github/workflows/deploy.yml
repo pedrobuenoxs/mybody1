@@ -1,0 +1,62 @@
+# Publica em https://mybody.pedrobuenoxs.com a cada push na main (ou pelo
+# botao "Run workflow"). Mexe em dados reais: o job usa o ambiente
+# "production", que espera a aprovacao de um revisor no GitHub antes de rodar.
+#
+# Segredos do ambiente production (Settings > Environments > production):
+#   CLOUDFLARE_API_TOKEN   token com Workers Scripts, D1 e R2 (edit) nesta conta
+#   CLOUDFLARE_ACCOUNT_ID  id da conta Cloudflare
+# Os segredos do app (BETTER_AUTH_SECRET, RESEND_API_KEY) ficam so no
+# Cloudflare e nao passam por aqui.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false # nunca interrompe um deploy no meio
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm --filter api test
+      - run: pnpm --filter @mybody/clinical test
+
+  publicar:
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://mybody.pedrobuenoxs.com
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web build
+      # migracoes novas do D1 antes do codigo que depende delas
+      # (as ja aplicadas sao puladas; nunca edite uma migracao aplicada)
+      - run: pnpm --filter api exec wrangler d1 migrations apply mybody --remote
+      - run: pnpm --filter api exec wrangler deploy

@@ -57,6 +57,13 @@ O arquivo antigo (o `index.html` com o avatar) não está mais no ar: todas
 as telas dele foram refeitas no app novo. Ele continua guardado na pasta
 `legacy/` como referência, e de lá saem os arquivos 3D do avatar.
 
+## Como o site é atualizado
+
+Toda mudança que entra na branch `main` do GitHub vai sozinha para o ar,
+depois de duas coisas: todos os testes passarem e o dono do repositório
+aprovar no GitHub (aba Actions, botão "Review deployments"). Sem aprovação,
+nada é publicado.
+
 ## Para quem mexe no código
 
 Leia o `CLAUDE.md`. Os planos e decisões técnicas estão em `docs/`.

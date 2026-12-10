@@ -1,0 +1,32 @@
+# Testes em todo push e pull request: tipos, testes da API, testes clinicos
+# (paridade com o app antigo) e o build do site. Nao publica nada.
+name: CI
+
+on:
+  push:
+    branches-ignore: [main] # main roda o mesmo no deploy.yml
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm --filter api test
+      - run: pnpm --filter @mybody/clinical test
+      - run: pnpm --filter web build

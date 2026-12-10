@@ -1,3 +1,4 @@
+import { waitUntil } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { enviaEmail, modelo } from "./email";
@@ -14,6 +15,9 @@ export function criaAuth(env: Env, req: Request) {
     secret: env.BETTER_AUTH_SECRET,
     baseURL: new URL(req.url).origin,
     basePath: "/api/auth",
+    /* o e-mail de confirmacao sai depois da resposta; waitUntil segura o
+       Worker vivo ate o envio terminar */
+    advanced: { backgroundTasks: { handler: waitUntil } },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,

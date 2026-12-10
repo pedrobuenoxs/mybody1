@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, mensagem, type MeuMedico } from "../api";
+import { api, mensagem, type MeusMedicos } from "../api";
 import { Aviso, iniciais, useMedicoDoCodigo } from "../componentes";
 
-export function PainelPaciente({ avisoInicial }: { avisoInicial?: string }) {
-  const [medicos, setMedicos] = useState<MeuMedico[] | null>(null);
-  const [erro, setErro] = useState(avisoInicial ?? "");
+export function PainelPaciente({ codigoInicial }: { codigoInicial: string }) {
+  const [dados, setDados] = useState<MeusMedicos | null>(null);
+  const [erro, setErro] = useState("");
 
   const carrega = useCallback(() => {
     api
       .meusMedicos()
-      .then(setMedicos)
+      .then(setDados)
       .catch((x) => setErro(mensagem(x)));
   }, []);
   useEffect(carrega, [carrega]);
-
-  const pedidos = medicos?.filter((m) => m.status === "pendente") ?? [];
-  const ativos = medicos?.filter((m) => m.status === "ativo") ?? [];
 
   async function age(f: () => Promise<unknown>) {
     setErro("");
@@ -31,15 +28,15 @@ export function PainelPaciente({ avisoInicial }: { avisoInicial?: string }) {
     <>
       <Aviso>{erro}</Aviso>
 
-      {pedidos.map((m) => (
-        <section className="cartao" key={m.id}>
-          <h2>{m.nome} quer acompanhar você</h2>
-          <p className="miudo">Se aceitar, {m.nome} passa a ver seus dados no MYBODY e a registrar seus exames, remédios e consultas.</p>
+      {dados?.convites.map((c) => (
+        <section className="cartao" key={c.id}>
+          <h2>{c.medico} quer acompanhar você</h2>
+          <p className="miudo">Se aceitar, {c.medico} passa a ver seus dados no MYBODY e a registrar seus exames, remédios e consultas.</p>
           <div className="acoes">
-            <button type="button" className="botao pequeno" onClick={() => age(() => api.aceitarMedico(m.id))}>
+            <button type="button" className="botao pequeno" onClick={() => age(() => api.aceitarConvite(c.id))}>
               Aceitar
             </button>
-            <button type="button" className="botao claro pequeno" onClick={() => age(() => api.desvincularMedico(m.id))}>
+            <button type="button" className="botao claro pequeno" onClick={() => age(() => api.recusarConvite(c.id))}>
               Recusar
             </button>
           </div>
@@ -53,9 +50,9 @@ export function PainelPaciente({ avisoInicial }: { avisoInicial?: string }) {
 
       <section className="cartao">
         <h2>Meus médicos</h2>
-        {medicos && ativos.length === 0 && <p className="miudo">Nenhum ainda. Peça o código ao seu médico e adicione abaixo.</p>}
+        {dados && dados.medicos.length === 0 && <p className="miudo">Nenhum ainda. Peça o código ao seu médico e adicione abaixo.</p>}
         <div className="lista">
-          {ativos.map((m) => (
+          {dados?.medicos.map((m) => (
             <div className="item" key={m.id}>
               <div className="iniciais">{iniciais(m.nome)}</div>
               <div className="meio">
@@ -73,14 +70,14 @@ export function PainelPaciente({ avisoInicial }: { avisoInicial?: string }) {
             </div>
           ))}
         </div>
-        <AdicionarMedico aoAdicionar={carrega} />
+        <AdicionarMedico codigoInicial={codigoInicial} aoAdicionar={carrega} />
       </section>
     </>
   );
 }
 
-function AdicionarMedico({ aoAdicionar }: { aoAdicionar: () => void }) {
-  const [codigo, setCodigo] = useState("");
+function AdicionarMedico({ codigoInicial, aoAdicionar }: { codigoInicial: string; aoAdicionar: () => void }) {
+  const [codigo, setCodigo] = useState(codigoInicial.toUpperCase());
   const [erro, setErro] = useState("");
   const [ok, setOk] = useState("");
   const medico = useMedicoDoCodigo(codigo);
@@ -103,15 +100,20 @@ function AdicionarMedico({ aoAdicionar }: { aoAdicionar: () => void }) {
     <form onSubmit={enviar}>
       <label>
         Adicionar médico pelo código
-        <input autoCapitalize="characters" autoComplete="off" placeholder="ex.: K7M2QX" maxLength={8} value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} />
+        <input
+          autoCapitalize="characters"
+          autoComplete="off"
+          placeholder="ex.: K7M2QX"
+          maxLength={8}
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+        />
         {medico.achou === true && <span style={{ color: "var(--ok)" }}>✓ {medico.nome}</span>}
         {medico.achou === false && <span style={{ color: "var(--err)" }}>Código não encontrado</span>}
       </label>
       <Aviso>{erro}</Aviso>
       <Aviso tipo="ok">{ok}</Aviso>
-      {medico.achou && (
-        <button className="botao">Compartilhar meus dados com {medico.nome}</button>
-      )}
+      {medico.achou && <button className="botao">Compartilhar meus dados com {medico.nome}</button>}
     </form>
   );
 }

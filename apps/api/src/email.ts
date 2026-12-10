@@ -13,9 +13,17 @@ export const CAIXA_DE_TESTE: Email[] = [];
 
 export async function enviaEmail(env: Env, e: Email): Promise<void> {
   if (!env.RESEND_API_KEY) {
-    if (env.EMAIL_MODO !== "teste") throw new Error("RESEND_API_KEY ausente");
-    CAIXA_DE_TESTE.push(e);
-    return;
+    if (env.EMAIL_MODO === "teste") {
+      CAIXA_DE_TESTE.push(e);
+      return;
+    }
+    /* desenvolvimento local (EMAIL_MODO=terminal so no .dev.vars, que nao
+       sobe para a Cloudflare): mostra o e-mail no terminal do wrangler dev */
+    if (env.EMAIL_MODO === "terminal") {
+      console.log(`\n[e-mail local] para ${e.para}\n${e.texto}\n`);
+      return;
+    }
+    throw new Error("RESEND_API_KEY ausente");
   }
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",

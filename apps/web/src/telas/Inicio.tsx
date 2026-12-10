@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router";
+import { Navigate, useLocation, useSearchParams } from "react-router";
 import { Marca } from "../componentes";
 import { useSessao } from "../sessao";
 import { PainelMedico } from "./PainelMedico";
@@ -7,9 +7,11 @@ import { PainelPaciente } from "./PainelPaciente";
 export function Inicio() {
   const { eu, carregando, sair } = useSessao();
   const loc = useLocation();
+  const [q] = useSearchParams();
 
   if (carregando) return <main className="pagina" />;
-  if (!eu) return <Navigate to="/entrar" replace />;
+  /* link de confirmacao vencido chega aqui com ?error=...: a tela de entrar explica */
+  if (!eu) return <Navigate to={`/entrar${loc.search}`} replace />;
 
   const primeiro = eu.nome.split(" ").filter((x) => !/^(dr|dra)\.?$/i.test(x))[0] ?? eu.nome;
 
@@ -25,11 +27,9 @@ export function Inicio() {
         <h1>Olá, {eu.papel === "medico" ? eu.nome : primeiro}</h1>
         <p className="sub">{eu.papel === "medico" ? "Seus pacientes" : "Sua saúde, acompanhada"}</p>
       </div>
-      {eu.papel === "medico" ? (
-        <PainelMedico eu={eu} />
-      ) : (
-        <PainelPaciente avisoInicial={(loc.state as { aviso?: string } | null)?.aviso} />
-      )}
+      {/* ?medico=CODIGO (do link do medico ou da criacao de conta) so preenche o
+          campo: o paciente ainda confirma que quer compartilhar */}
+      {eu.papel === "medico" ? <PainelMedico eu={eu} /> : <PainelPaciente codigoInicial={q.get("medico") ?? ""} />}
     </main>
   );
 }

@@ -1,20 +1,21 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
-import { api, mensagem } from "../api";
+import { Link, Navigate, useSearchParams } from "react-router";
+import { api, mensagem, type Papel } from "../api";
 import { Aviso, Marca, useMedicoDoCodigo } from "../componentes";
 import { useSessao } from "../sessao";
 
 export function CriarConta() {
-  const { eu, recarregar } = useSessao();
-  const ir = useNavigate();
+  const { eu } = useSessao();
   const [q] = useSearchParams();
-  const [papel, setPapel] = useState<"paciente" | "medico">(q.get("como") === "medico" ? "medico" : "paciente");
+  const [papel, setPapel] = useState<Papel>(q.get("como") === "medico" ? "medico" : "paciente");
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState((q.get("medico") ?? "").toUpperCase());
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [enviadoPara, setEnviadoPara] = useState("");
+  const [reenviado, setReenviado] = useState(false);
   const medico = useMedicoDoCodigo(codigo);
 
   if (eu) return <Navigate to="/" replace />;
@@ -27,23 +28,49 @@ export function CriarConta() {
       return setErro("Não achei médico com esse código. Confira, ou deixe em branco e adicione depois.");
     setOcupado(true);
     try {
-      await api.criarConta({ nome: nome.trim(), email: email.trim(), senha, papel });
-      let aviso = "";
-      if (papel === "paciente" && codigo.trim()) {
-        try {
-          await api.vincularMedico(codigo);
-        } catch (x) {
-          aviso = mensagem(x);
-        }
-      }
-      await recarregar();
-      ir("/", { replace: true, state: aviso ? { aviso } : undefined });
+      /* o codigo do medico segue no link de confirmacao; la o paciente
+         confirma que quer compartilhar com aquele medico */
+      const voltaPara = papel === "paciente" && medico.achou ? `/?medico=${encodeURIComponent(codigo.trim())}` : "/";
+      await api.criarConta({ nome: nome.trim(), email: email.trim(), senha, papel, voltaPara });
+      setEnviadoPara(email.trim());
     } catch (x) {
       setErro(mensagem(x));
     } finally {
       setOcupado(false);
     }
   }
+
+  if (enviadoPara)
+    return (
+      <main className="pagina">
+        <Marca />
+        <h1>Confira seu e-mail</h1>
+        <p className="sub">
+          Enviamos um link para <b>{enviadoPara}</b>. Toque nele para confirmar o e-mail e entrar.
+        </p>
+        <p className="miudo">Não chegou? Veja a caixa de spam ou promoções.</p>
+        {reenviado ? (
+          <Aviso tipo="info">Enviamos de novo.</Aviso>
+        ) : (
+          <button
+            type="button"
+            className="botao claro"
+            onClick={() =>
+              api
+                .reenviarConfirmacao(enviadoPara)
+                .then(() => setReenviado(true))
+                .catch((x) => setErro(mensagem(x)))
+            }
+          >
+            Mandar de novo
+          </button>
+        )}
+        <Aviso>{erro}</Aviso>
+        <Link className="link" to="/entrar">
+          Já confirmei — entrar
+        </Link>
+      </main>
+    );
 
   return (
     <main className="pagina">
@@ -64,7 +91,7 @@ export function CriarConta() {
       <form onSubmit={enviar}>
         <label>
           {papel === "medico" ? "Nome (como os pacientes vão ver, ex.: Dra. Ana Lima)" : "Nome"}
-          <input autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
+          <input autoComplete="name" required maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
         </label>
         <label>
           E-mail

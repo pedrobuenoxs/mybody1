@@ -51,13 +51,13 @@ dropped (`0003_sem_prontuario_antigo.sql`).
 - [x] exam attachments (PDF/photo) to R2
 - [ ] wound photos to R2 (D1 caps a value at ~2 MB)
 
-## Phase 2: clinical logic as a tested package  `[ ]`
-- [ ] `packages/clinical`: port 7901–8409 and 5429–5566 to TS, one
+## Phase 2: clinical logic as a tested package  `[~]`
+- [x] `packages/clinical`: port 7901–8409 and 5429–5566 to TS, one
       function per file group, with the same names in Portuguese
-- [ ] parity tests: run the legacy functions (extracted by a script from
+- [x] parity tests: run the legacy functions (extracted by a script from
       `legacy/index.html` into a sandbox) and the TS versions over the same
       input grid; outputs must be equal
-- [ ] reference-value tests from the primary sources (CKD-EPI, MELD 3.0…)
+- [x] reference-value tests from the primary sources (CKD-EPI, MELD 3.0…)
 - [ ] 2b: `medidas` table, server-side longitudinal queries
 
 ## Phase 3: React app  `[ ]`

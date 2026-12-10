@@ -7,7 +7,7 @@ import { numBR, parseNum } from "@mybody/clinical";
 import { useFicha } from "../FichaContexto";
 import { SISTEMAS, idadeDe, leClinico, leExames, lePerfil, leSistemas, type EstadoSistema } from "../chaves";
 import { estadoMostrado, STBG, STTX, STX } from "../resumo-estado";
-import { calcImc, imcCat, imcTexto } from "../resumo-imc";
+import { calcImc, FONTE_IMC, imcCatTexto, imcTexto } from "../resumo-imc";
 import { Achados } from "./Evolucao";
 import "./ficha-diario.css";
 
@@ -56,12 +56,12 @@ export function Resumo() {
         {imc != null ? (
           <div className="res-imc">
             <div>
-              <span className="res-imcv">{imcTexto(imc)}</span> <span className="miudo">IMC · {imcCat(imc)}</span>
+              <span className="res-imcv">{imcTexto(imc)}</span> <span className="miudo">IMC · {imcCatTexto(imc)}</span>
             </div>
             <div className="miudo">
               {String(perfil?.peso ?? "").replace(".", ",")} kg ÷ ({numBR(parseNum(perfil?.altura) / 100, 2)} m)²
             </div>
-            <div className="evo-fonte">Faixas do IMC: OMS, 2000 (baixo peso &lt; 18,5; normal 18,5–24,9; sobrepeso 25–29,9; obesidade ≥ 30).</div>
+            <div className="evo-fonte">{FONTE_IMC}</div>
           </div>
         ) : (
           <p className="miudo">Sem peso e altura no cadastro.</p>

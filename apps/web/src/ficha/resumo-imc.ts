@@ -24,5 +24,13 @@ export function imcCat(v: number): string {
   return "obesidade";
 }
 
+/* So na tela: "abaixo" sozinho nao e categoria. A chave de imcCat (porte
+   fiel do legado) nao muda; aqui so o nome mostrado. */
+const NOME_IMC: Record<string, string> = { abaixo: "baixo peso", normal: "peso normal" };
+export const imcCatTexto = (v: number) => NOME_IMC[imcCat(v)] ?? imcCat(v);
+
+/* a mesma fonte no Resumo e em Dados */
+export const FONTE_IMC = "Faixas do IMC: OMS (WHO TRS 894, 2000): baixo peso < 18,5; peso normal 18,5–24,9; sobrepeso 25–29,9; obesidade ≥ 30.";
+
 /* como o app antigo mostra: uma casa, virgula */
 export const imcTexto = (v: number) => v.toFixed(1).replace(".", ",");

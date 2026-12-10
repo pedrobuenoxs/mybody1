@@ -8,7 +8,7 @@ import { useNavigate } from "react-router";
 import { corDaPele } from "../../avatar/corpo";
 import { useFicha } from "../FichaContexto";
 import { idadeDe, lePerfil } from "../chaves";
-import { calcImc, iniciaisDoPerfil, imcCat, imcTexto } from "../dadosImc";
+import { calcImc, FONTE_IMC, iniciaisDoPerfil, imcCatTexto, imcTexto } from "../dadosImc";
 import "./ficha-dados.css";
 
 export function Dados() {
@@ -30,11 +30,11 @@ export function Dados() {
 
       <div className="fd-grade">
         <Caixa v={idade != null ? `${idade} anos` : "—"} l="Idade" />
-        <Caixa v={iv ? imcTexto(iv) : "—"} l={"IMC" + (iv ? " · " + imcCat(iv) : "")} />
+        <Caixa v={iv ? imcTexto(iv) : "—"} l={"IMC" + (iv ? " · " + imcCatTexto(iv) : "")} />
         <Caixa v={p?.peso ? `${p.peso} kg` : "—"} l="Peso" />
         <Caixa v={p?.altura ? `${p.altura} cm` : "—"} l="Altura" />
       </div>
-      {iv != null && <p className="miudo fd-fonte">Faixas do IMC: OMS (WHO TRS 894, 2000).</p>}
+      {iv != null && <p className="miudo fd-fonte">{FONTE_IMC}</p>}
 
       <button type="button" className="botao claro" onClick={() => ir(`/ficha/${encodeURIComponent(id)}/cadastro`)}>
         {papel === "paciente" ? "Editar meus dados" : "Editar dados do paciente"}

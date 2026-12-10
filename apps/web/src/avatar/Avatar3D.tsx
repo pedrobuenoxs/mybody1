@@ -34,8 +34,7 @@ import {
 } from "./cena";
 import { MarcasNaPele, tocaNaPele, type PeleProps } from "../ficha/feridas-pele";
 
-const NOME: Record<Sistema, string> = { snc: "Neuro", cardio: "Cardio", resp: "Respir", gastro: "Gastro", renal: "Renal" };
-const COR_SISTEMA: Record<Sistema, string> = { snc: "#8b6fc4", cardio: "#d1495b", resp: "#4a90b8", gastro: "#c98a3e", renal: "#5aa87a" };
+const NOME: Record<Sistema, string> = { snc: "Neuro", cardio: "Cardio", resp: "Resp.", gastro: "Gastro", renal: "Renal" };
 const FUNDO_SELO: Record<Estado, string> = { ok: "#e3f8ef", warn: "#fcf0d8", alert: "#ffe6e2", none: "#eef1f3" };
 const TEXTO_SELO: Record<Estado, string> = { ok: "#0d7a55", warn: "#9a6a10", alert: "#b53528", none: "#566069" };
 
@@ -221,7 +220,6 @@ export default function Avatar3D({
                 aria-pressed={escolhido === id}
                 onClick={() => escolhe(escolhido === id ? null : id)}
               >
-                <i style={{ background: COR_SISTEMA[id] }} />
                 {NOME[id]}
                 {/* so "Acompanhar"/"Atencao": sem medida, o app nao afirma "sem alerta" */}
                 {sinal && (

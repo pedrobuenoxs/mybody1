@@ -50,8 +50,8 @@ export function Convite() {
         <>
           <h1>Olá, {convite.nome}</h1>
           <p className="sub">
-            <b>{convite.medico}</b> quer acompanhar sua saúde pelo MYBODY. Se você aceitar, {convite.medico} passa a ver seus dados no app
-            e a registrar seus exames, remédios e consultas. Você pode desfazer quando quiser.
+            <b>{convite.medico}</b> quer acompanhar sua saúde pelo MYBODY: ver seus dados e registrar seus exames, remédios e consultas.
+            Você pode desfazer quando quiser.
           </p>
           <p className="sub">
             Se você aceitar, a ficha de <b>{convite.nome}</b> passa a ser sua. Se você não é {convite.nome}, não aceite.

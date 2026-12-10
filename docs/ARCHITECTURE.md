@@ -124,6 +124,15 @@ Until the React port, a chart opens in the legacy app at
   `keepalive` send. Going back waits for the save (or asks) and then
   clears the chart from the tab. Logging out clears `mybody_*` from both
   storages and the attachments database.
+- Roles in the view: `ponte.js` sets `html[data-papel]` and injects CSS
+  (`PAPEL_CSS`) that hides what a role must not use: the patient gets no
+  exam form, no add/remove on conditions, no calculator, status buttons or
+  "Registrar medição" in the system sheet; the doctor gets no mood picker
+  and can't edit the cycle. Elements stay in the DOM (the legacy binds
+  events to them). Perfil's "Ficha deste paciente" (backup/restore, which
+  overwrote the server chart, and delete) and "Minha conta" are hidden for
+  everyone: account, sign-out and deletion live in the new app. Copy
+  patches in `prontuario.mjs` drop second-person titles and old texts.
 - Writes: the doctor writes every key; the patient's writes are filtered
   server-side to their own daily data (`PACIENTE_ESCREVE`: profile, mood,
   check-in, cycle); the response lists the keys it ignored

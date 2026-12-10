@@ -297,11 +297,53 @@
     },
   };
 
+  /* O que cada papel ve. O app antigo foi feito para uma pessoa so; aqui o
+     medico escreve o prontuario e o paciente le, e escreve so o dia a dia
+     (humor, ciclo, seus dados). Os controles ficam na pagina, escondidos:
+     o app antigo liga eventos neles. */
+  var PAPEL_CSS = [
+    /* os dois: versao no rodape, clima (desligado) */
+    ".vtag,.sec:has(> .weatherbox){display:none!important}",
+    /* paciente: nada de formulario do prontuario */
+    "html[data-papel=paciente] #examesBody .sec:has(#exNome)," +
+      "html[data-papel=paciente] .addrow," +
+      "html[data-papel=paciente] #examesBody button.del," +
+      "html[data-papel=paciente] #condBody button.del," +
+      "html[data-papel=paciente] #sheetBody button.del," +
+      "html[data-papel=paciente] #sheetBody .fisop," +
+      "html[data-papel=paciente] #sheetBody .fisin," +
+      "html[data-papel=paciente] #fisErr," +
+      "html[data-papel=paciente] #sheetBody .sform," +
+      "html[data-papel=paciente] #sheetBody .seclab:has(+ .fisop)," +
+      "html[data-papel=paciente] #sheetBody .seclab:has(+ .fisin)," +
+      "html[data-papel=paciente] #sheetBody .seclab:has(+ .sform)," +
+      "html[data-papel=paciente] #sheetBody .seclab:has(+ .note + .sform)," +
+      "html[data-papel=paciente] #sheetBody .note:has(+ .sform)," +
+      "html[data-papel=paciente] #sseg," +
+      "html[data-papel=paciente] #sheetBody .seclab:has(+ #sseg)," +
+      "html[data-papel=paciente] .fisman," +
+      "html[data-papel=paciente] #sheetBody .fisent" +
+      "{display:none!important}",
+    /* medico: nao marca humor pelo paciente; o ciclo e do paciente */
+    "html[data-papel=medico] #humorBody .sec:has(.moodrow)," +
+      "html[data-papel=medico] #cicloSave" +
+      "{display:none!important}",
+    "html[data-papel=medico] #lmp,html[data-papel=medico] #cyc,html[data-papel=medico] #per{pointer-events:none;opacity:.75}",
+  ].join("\n");
+  document.documentElement.dataset.papel = ficha.papel;
+  var estilo = document.createElement("style");
+  estilo.textContent = PAPEL_CSS;
+  document.head.appendChild(estilo);
+  document.addEventListener("DOMContentLoaded", function () {
+    var v = document.querySelector(".mb-voltar");
+    if (v && ficha.papel === "paciente") v.textContent = "Início";
+  });
+
   /* paciente: avisa que ve tudo, mas o prontuario e o medico quem registra */
   if (ficha.papel === "paciente") {
     document.addEventListener("DOMContentLoaded", function () {
       var b = document.createElement("div");
-      b.textContent = "Exames, remédios e consultas são registrados pelo seu médico.";
+      b.textContent = "Exames, remédios e medições são registrados pelo seu médico. Você registra seu humor e seu ciclo.";
       b.style.cssText =
         "position:fixed;left:0;right:0;bottom:0;z-index:9997;background:#16242c;color:#fff;text-align:center;" +
         "font:12px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);opacity:.92";

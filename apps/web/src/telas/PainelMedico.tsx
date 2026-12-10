@@ -25,9 +25,11 @@ export function PainelMedico({ eu }: { eu: Eu }) {
   const q = busca.trim().toLowerCase();
   const lista = (dados?.pacientes ?? []).filter((p) => !q || p.nome.toLowerCase().includes(q));
 
+  /* com pacientes, a lista vem primeiro (e o uso do dia a dia); sem, abrir a primeira ficha */
+  const temPacientes = (dados?.pacientes.length ?? 0) > 0;
   return (
     <>
-      <NovoPaciente />
+      {!temPacientes && <NovoPaciente />}
 
       <section className="cartao">
         <h2>Meus pacientes{dados ? ` (${dados.pacientes.length})` : ""}</h2>
@@ -45,6 +47,8 @@ export function PainelMedico({ eu }: { eu: Eu }) {
           ))}
         </div>
       </section>
+
+      {temPacientes && <NovoPaciente />}
 
       <section className="cartao">
         <h2>Seu código</h2>

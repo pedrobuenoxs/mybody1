@@ -138,9 +138,26 @@ export function FichaProvider({
       }
     };
     /* voltou para a aba (ex.: entrou de novo em outra aba): tenta de novo */
+    /* voltou depois de um tempo sem nada pendente: rele a ficha, para nao
+       gravar por cima do que outro medico (ou o paciente) lancou nesse meio tempo */
+    let saiuEm = 0;
+    const rele = async () => {
+      try {
+        const f = await api.ficha(id);
+        if (Object.keys(falta()).length || enviando.current) return;
+        enviado.current = { ...f.dados };
+        atual.current = { ...f.dados };
+        setDados(atual.current);
+      } catch {
+        /* sem conexao: fica com o que tem */
+      }
+    };
     const volta = () => {
-      if (document.visibilityState === "hidden") saindo();
-      else if (Object.keys(falta()).length) void envia();
+      if (document.visibilityState === "hidden") {
+        saiuEm = Date.now();
+        saindo();
+      } else if (Object.keys(falta()).length) void envia();
+      else if (saiuEm && Date.now() - saiuEm > 30000) void rele();
     };
     addEventListener("beforeunload", antes);
     addEventListener("pagehide", saindo);

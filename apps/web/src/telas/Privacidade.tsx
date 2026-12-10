@@ -16,7 +16,7 @@ export function Privacidade() {
       <p>Um médico pode abrir uma ficha com o seu nome antes de você ter conta. Se você aceitar o convite dele, a ficha passa a ser sua e ele continua vendo, até você removê-lo.</p>
 
       <h2>Onde fica</h2>
-      <p>Nos servidores da Cloudflare, fora do Brasil (Estados Unidos), com conexão sempre criptografada.</p>
+      <p>Nos servidores da Cloudflare, fora do Brasil (Estados Unidos), com conexão sempre criptografada. Isso inclui os arquivos de exame (PDF ou foto) que o médico anexa. O app não deixa a ficha guardada no aparelho depois que você sai dela. Arquivos que você abrir ou baixar ficam no aparelho, como qualquer download.</p>
       <p>Os e-mails do app (código de entrada e convites de médicos) são enviados pelo Resend, também fora do Brasil. Ele recebe o seu e-mail, o código ou o link e, no convite, o seu nome e o nome do médico que convidou. Nenhum dado de saúde registrado no app passa por ele.</p>
 
       <h2>Seus direitos</h2>

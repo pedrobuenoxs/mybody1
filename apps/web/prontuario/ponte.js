@@ -232,11 +232,48 @@
     if (!salvo()) envia(true);
   });
 
+  /* anexos de exame (PDF/foto): vao direto para o servidor, nada no aparelho */
+  function urlArquivo(chave) {
+    return "/api/prontuario/" + encodeURIComponent(id) + "/arquivos/" + encodeURIComponent(chave);
+  }
+  var arquivo = {
+    guarda: function (chave, blob, cb) {
+      if (ficha.papel !== "medico") return cb(false);
+      /* a mesma lista do servidor (TIPOS_ARQUIVO em apps/api/src/prontuario.ts) */
+      if (!/^(application\/pdf|image\/(jpeg|png|webp|heic|heif|gif))$/.test(blob.type || "")) {
+        alert("Só dá para anexar PDF ou foto (JPG, PNG, HEIC).");
+        return cb(false);
+      }
+      fetch(urlArquivo(chave), { method: "PUT", body: blob, headers: { "Content-Type": blob.type || "application/octet-stream" }, credentials: "same-origin" })
+        .then(function (r) {
+          if (r.status === 401) aviso("sessao");
+          cb(r.ok);
+        })
+        .catch(function () {
+          cb(false);
+        });
+    },
+    le: function (chave, cb) {
+      fetch(urlArquivo(chave), { credentials: "same-origin" })
+        .then(function (r) {
+          return r.ok ? r.blob() : null;
+        })
+        .then(cb)
+        .catch(function () {
+          cb(null);
+        });
+    },
+    /* nao apaga daqui: o servidor apaga o anexo quando o exame sai da
+       lista salva (assim um salvamento que falha nao perde o arquivo) */
+    apaga: function () {},
+  };
+
   /* o que o app antigo (com os remendos do build) chama */
   window.MYBODY_PRONTUARIO = {
     id: id,
     nome: ficha.nome,
     papel: ficha.papel,
+    arquivo: arquivo,
     /* volta para o app novo depois de salvar tudo; so entao apaga a ficha da aba */
     voltar: function () {
       var inicio = Date.now();

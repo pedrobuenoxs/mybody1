@@ -53,10 +53,33 @@ remenda("abertura", "reduce?700:2300", "window.MYBODY_PRONTUARIO?0:(reduce?700:2
 /* clima desligado: mandaria a localizacao do aparelho para um servico de fora */
 remenda("clima", "if(!navigator.geolocation){cb(null);return;}", "cb(null);return;");
 
-/* arquivos anexados aos exames (PDF/foto) ficariam so neste aparelho
-   (IndexedDB), sem ir para o servidor e sem ser apagados: desligado ate
-   os arquivos irem para o R2 */
-remenda("anexos", "var HASIDB=typeof indexedDB!=='undefined';", "var HASIDB=false;");
+/* arquivos anexados aos exames (PDF/foto): no app antigo ficavam so neste
+   aparelho (IndexedDB). Agora vao para o servidor (R2), pela ponte. As
+   tres funcoes de arquivo passam a chamar MYBODY_PRONTUARIO.arquivo. */
+remenda("anexos: sempre", "var HASIDB=typeof indexedDB!=='undefined';", "var HASIDB=true;");
+{
+  const ini = "function putFile(key,blob,cb){";
+  const fim = "function renderExames(){";
+  const a = html.indexOf(ini);
+  const b = html.indexOf(fim);
+  if (a < 0 || b < a || html.indexOf(ini, a + 1) >= 0 || b - a > 1500) throw new Error('remendo "anexos no servidor": funcoes de arquivo nao encontradas');
+  html =
+    html.slice(0, a) +
+    "function putFile(key,blob,cb){MYBODY_PRONTUARIO.arquivo.guarda(key,blob,cb);}\n" +
+    "  function getFile(key,cb){MYBODY_PRONTUARIO.arquivo.le(key,cb);}\n" +
+    "  function delFile(key){MYBODY_PRONTUARIO.arquivo.apaga(key);}\n  " +
+    html.slice(b);
+}
+remenda(
+  "anexos: privacidade",
+  "Os PDFs e fotos anexados aos exames <b>não saem do aparelho</b>. Não são enviados e não voltam na troca de aparelho.",
+  "Os PDFs e fotos anexados aos exames ficam guardados no servidor, junto com a ficha.",
+);
+remenda(
+  "anexos: aviso",
+  "Não encontrei o arquivo neste aparelho. Anexos ficam salvos no aparelho em que foram adicionados.",
+  "Não consegui abrir o arquivo. Confira a internet e tente de novo.",
+);
 
 /* A ficha aberta fica na memoria DESTA aba (sessionStorage), nao no
    localStorage, que e um so para todas as abas: com duas fichas abertas

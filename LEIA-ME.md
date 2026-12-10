@@ -12,8 +12,11 @@ O MYBODY virou um app do paciente, compartilhado com os médicos dele:
   registra exames, remédios e consultas. O paciente só vê.
 - Um paciente pode ter **mais de um médico**.
 
-Hoje já funcionam as **contas e o vínculo** entre paciente e médico. O
-avatar e a ficha clínica estão sendo trazidos do app antigo para o novo.
+Hoje já funcionam as **contas e o vínculo** entre paciente e médico, a
+**ficha** (o prontuário do app antigo, salvo no servidor), os **anexos de
+exame** (PDF ou foto, guardados no servidor) e o **avatar 3D** na tela do
+paciente. O resto da ficha clínica está sendo trazido aos poucos para o
+app novo.
 
 ## Contas
 
@@ -39,6 +42,15 @@ avatar e a ficha clínica estão sendo trazidos do app antigo para o novo.
 - **Onde ficam os dados:** nos servidores da Cloudflare, fora do Brasil
   (Estados Unidos). A página de privacidade do app diz isso.
 - No celular, use "Adicionar à tela inicial" para o app virar um ícone.
+
+## Cópia de segurança
+
+O banco (contas, fichas) tem cópia automática na Cloudflare: dá para voltar
+a qualquer minuto dos últimos 30 dias (7 dias no plano gratuito). Se algo
+for apagado por engano, peça para quem cuida do código rodar
+`wrangler d1 time-travel restore mybody --timestamp=<data e hora>`. Isso
+volta o banco **inteiro** para aquele momento: o que foi feito depois se
+perde. Os arquivos de exame (PDF, foto) não têm essa cópia: apagou, sumiu.
 
 ## O app antigo
 

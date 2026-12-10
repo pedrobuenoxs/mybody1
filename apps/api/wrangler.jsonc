@@ -18,6 +18,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // arquivos anexados aos exames (src/prontuario.ts)
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "mybody-arquivos" }],
   "vars": {
     "EMAIL_DE": "MYBODY <naoresponda@pedrobuenoxs.com>"
   },
@@ -31,5 +33,7 @@
   "workers_dev": false,
   // local: o Worker ve https, igual a producao (senao o redirecionamento http->https entra em loop)
   "dev": { "upstream_protocol": "https" },
-  "observability": { "enabled": true }
+  // sem log de cada pedido: a URL do corpo do avatar (corpo-idoso-f-gordo.glb)
+  // diria sexo, idade e porte do paciente. Erros continuam no log (so id, metodo e caminho).
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }

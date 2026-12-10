@@ -11,4 +11,6 @@ export interface Env {
   /** limite de pedidos por IP nas rotas publicas (opcional em dev/teste) */
   LIMITE?: RateLimit;
   LIMITE_EMAIL?: RateLimit;
+  /** R2: arquivos anexados aos exames (PDF, foto), em <ficha>/<chave> */
+  ARQUIVOS: R2Bucket;
 }

@@ -1,3 +1,4 @@
+import { apagaArquivos } from "./prontuario";
 import { enviaEmail, modelo } from "./email";
 import type { Env } from "./env";
 
@@ -66,7 +67,7 @@ export type Eu = {
 type Sessao = { id: string; name: string; email: string; emailVerified: boolean; papel?: string };
 
 export class ErroConta extends Error {
-  constructor(public codigo: string, public status: 400 | 403 | 404 | 409 | 413 | 429 = 400) {
+  constructor(public codigo: string, public status: 400 | 403 | 404 | 409 | 413 | 415 | 429 = 400) {
     super(codigo);
   }
 }
@@ -174,6 +175,9 @@ export function contas(env: Env, origem: string) {
     }
     const r = await db.batch(passos);
     if (!r[0]?.meta.changes) throw new ErroConta("convite-usado", 409);
+    /* a minha ficha vazia foi apagada: algum anexo solto dela tambem */
+    if (minha && !minha.em_uso && !(await db.prepare("SELECT 1 AS ok FROM paciente WHERE id = ?").bind(minha.id).first()))
+      await apagaArquivos(env.ARQUIVOS, minha.id);
     if (!minha?.em_uso && !r[r.length - 1]?.meta.changes) {
       /* a ficha ja tinha dono: so acompanha a minha */
       await db
@@ -394,6 +398,9 @@ export function contas(env: Env, origem: string) {
           )
           .bind(pacienteId, pacienteId),
       ]);
+      /* a ficha foi apagada: os anexos dela tambem */
+      const resta = await db.prepare("SELECT 1 AS ok FROM paciente WHERE id = ?").bind(pacienteId).first();
+      if (!resta) await apagaArquivos(env.ARQUIVOS, pacienteId);
     },
 
     /* ---------------- pelo link do e-mail ---------------- */

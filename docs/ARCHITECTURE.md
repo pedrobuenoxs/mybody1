@@ -66,6 +66,18 @@ Migrations live in `apps/api/migrations/`; never edit an applied one.
   value is the JSON text the legacy app writes. Max ~1.9 MB per value
   (D1 limit): too many wound photos are refused with 413 until photos move
   to R2.
+- R2 bucket `mybody-arquivos` (binding `ARQUIVOS`): exam attachments at
+  `<paciente_id>/exam_<ms>`, PDF or image only, 15 MB each, through
+  `/api/prontuario/:id/arquivos/:chave` behind `acesso()` (doctor writes,
+  doctor and patient read; no overwrite, 409; 300 files per chart; 30
+  uploads a minute). Served `no-store`, `nosniff` and with a `sandbox` CSP.
+  Nobody deletes a file directly: when a doctor saves `mybody_exams_v1`,
+  the server sweeps the chart's files that no exam cites and that are over
+  an hour old (`varreArquivos`), so a failed save never loses a file.
+  Deleting a chart (or dropping an empty one on invite accept) deletes its
+  prefix. **Deleting an account by request**: delete the chart rows and
+  call `apagaArquivos` too, or its files stay in R2. Bucket in ENAM, no
+  public URL.
 - `vinculo(medico_id, paciente_id → paciente.id, origem, criado_em)`: who
   follows which chart. **A doctor may see a chart only while a vinculo
   exists.** `origem`: `criou` (the doctor opened it), `codigo` (the
@@ -97,8 +109,9 @@ Until the React port, a chart opens in the legacy app at
   chart directly (onboarding with the name pre-filled if it has no
   profile), "Pacientes" goes back to the new app, no local-mode bar, no
   splash, **weather off** (it sent the device location to open-meteo),
-  **exam attachments off** (`HASIDB=false`: they lived only in the
-  device's IndexedDB, never synced), and every `localStorage` use swapped
+  **exam attachments on the server**: the legacy `putFile` / `getFile` /
+  `delFile` (IndexedDB) are swapped for `MYBODY_PRONTUARIO.arquivo` in
+  `ponte.js`, which talks to R2 through the API; and every `localStorage` use swapped
   for `sessionStorage`, so each tab holds only its own chart (two charts
   open in two tabs can't overwrite each other).
 - `apps/web/prontuario/ponte.js` runs first: clears every `mybody_*` key
@@ -127,6 +140,9 @@ Until the React port, a chart opens in the legacy app at
   cancels the invite (`POST /api/convites/recusar`). The doctor confirms
   the email before sending.
 - No request leaves our origin from the chart (checked in the browser).
+- Workers invocation logs are off (`wrangler.jsonc`): request URLs such as
+  the avatar's `corpo-idoso-f-gordo.glb` would tell sex, age band and
+  build. `onError` still logs request id, method and path.
 
 ## Access rules (enforced in code)
 

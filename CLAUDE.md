@@ -19,7 +19,8 @@ developer: prefer the simplest thing that works, and few moving parts.
 |---|---|
 | Accounts | **live**: patient / doctor sign-up, doctor code, passwordless login (6-digit code by email), doctor invites patient by email (Resend), the patient's accept creates the link (`apps/api/src/contas.ts`, `apps/web/src/telas/`) |
 | Patient chart | **live**: doctor opens a chart by name only; the legacy clinical view is embedded at `/prontuario/?p=` and saves to D1 (`apps/api/src/prontuario.ts`, `apps/web/prontuario/ponte.js`, `apps/web/scripts/prontuario.mjs`); an email invite lets the patient claim it |
-| Avatar | to port from `legacy/` to React Three Fiber |
+| Avatar | **live on the patient home** (`apps/web/src/avatar/`, R3F, GLBs at `/3d/v1/`); system sheet and wounds/pain still in the embedded view |
+| Exam attachments | **live**: PDF/photo in R2 `mybody-arquivos` at `<chart>/<key>`, doctor writes, both read (`apps/api/src/prontuario.ts`) |
 | Clinical calculations | to port from `legacy/index.html` to TS with parity tests |
 
 `legacy/` is the original single-file app (1.9 MB `index.html`, vanilla JS,

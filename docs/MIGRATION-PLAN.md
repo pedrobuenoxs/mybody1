@@ -44,10 +44,11 @@ dropped (`0003_sem_prontuario_antigo.sql`).
 ## Next: the patient's record in the new app  `[ ]`
 - [ ] per-key data → real tables (exams, meds, consultations, measurements)
       so doctor-only writes are enforced per record, not per key
-- [ ] patient home: avatar (R3F) colored by their own systems
+- [x] patient home: avatar (R3F) colored by their own systems
 - [ ] doctor: open a patient, record exams / medications / consultations
 - [ ] patient: daily data and vital signs; later smartwatch import
 - [ ] merging two charts of the same person (today: no automatic merge)
+- [x] exam attachments (PDF/photo) to R2
 - [ ] wound photos to R2 (D1 caps a value at ~2 MB)
 
 ## Phase 2: clinical logic as a tested package  `[ ]`
@@ -64,7 +65,8 @@ Screen by screen, each behind a route, replacing the embedded legacy view:
 - [ ] login + patient list
 - [ ] profile, conditions/meds, history
 - [ ] system sheets using `packages/clinical`
-- [ ] avatar in React Three Fiber (load the same GLBs, same transforms)
+- [x] avatar in React Three Fiber (load the same GLBs, same transforms);
+      babies/children shown full size (the legacy shrank them by a bug)
 - [ ] wounds/pain with UV anchoring; photos to R2
 - [ ] cycle, mood (decide with the author whether these stay)
 - [ ] PWA/offline (service worker), then retire the embedded `/prontuario/`
@@ -72,7 +74,8 @@ Screen by screen, each behind a route, replacing the embedded legacy view:
 ## Phase 1.5: small but important  `[ ]`
 - [ ] import the doctor's existing Firebase data (one-off script: read his
       Firestore with his login, write to D1 through the API)
-- [ ] daily D1 backup: D1 Time Travel keeps 30 days; add a weekly export to R2
+- [x] D1 backup: Time Travel (automatic, 30 days; restore steps in LEIA-ME.md)
+- [ ] weekly D1 export to R2, and a copy of the R2 attachments (deleted files are gone today)
 - [ ] diagnostics screen still talks about Firebase/GitHub Pages: rewrite for the new server
 
 ## Open questions for the author

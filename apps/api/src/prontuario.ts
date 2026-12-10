@@ -32,11 +32,55 @@ const MAX_VALOR = 1_900_000;
 
 type Quem = { id: string; papel?: string };
 
+/* Arquivos anexados aos exames (PDF ou foto), no R2, em <ficha>/<chave>.
+   A chave e a do app antigo: "exam_" + data em milissegundos. So PDF e
+   imagem: a tela abre o arquivo no navegador, e outro tipo (HTML, por
+   exemplo) poderia rodar codigo dentro do app. */
+const CHAVE_ARQUIVO = /^exam_\d{1,16}$/;
+const TIPOS_ARQUIVO = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/gif"]);
+export const MAX_ARQUIVO = 15 * 1024 * 1024; /* o mesmo limite do app antigo */
+const MAX_ARQUIVOS_POR_FICHA = 300;
+/* anexo novo ainda sem exame salvo (o envio do exame vem logo depois) */
+const TOLERANCIA_ARQUIVO_SOLTO = 60 * 60 * 1000;
+
+/* apaga os arquivos de uma ficha que deixou de existir */
+export async function apagaArquivos(r2: R2Bucket, pacienteId: string) {
+  let cursor: string | undefined;
+  do {
+    const l = await r2.list({ prefix: `${pacienteId}/`, cursor });
+    if (l.objects.length) await r2.delete(l.objects.map((o) => o.key));
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor);
+}
+
 export function prontuario(env: Env) {
   const db = env.DB;
 
   /* "medico" se tem vinculo com a ficha; "paciente" se a ficha e dele; senao nada.
      Sem acesso, a resposta e a mesma de ficha inexistente. */
+  /* apaga do R2 os anexos que nenhum exame da ficha cita */
+  async function varreArquivos(pacienteId: string) {
+    const r = await db
+      .prepare("SELECT valor FROM prontuario WHERE paciente_id = ? AND chave = 'mybody_exams_v1'")
+      .bind(pacienteId)
+      .first<{ valor: string }>();
+    const usados = new Set<string>();
+    try {
+      for (const e of JSON.parse(r?.valor ?? "[]")) if (e && e.f && e.ts) usados.add(`${pacienteId}/exam_${e.ts}`);
+    } catch {
+      return; /* lista ilegivel: nao apaga nada */
+    }
+    const velho = Date.now() - TOLERANCIA_ARQUIVO_SOLTO;
+    let cursor: string | undefined;
+    do {
+      const l = await env.ARQUIVOS.list({ prefix: `${pacienteId}/`, cursor, include: ["customMetadata"] });
+      const enviado = (o: R2Object) => Number(o.customMetadata?.enviado) || o.uploaded.getTime();
+      const soltos = l.objects.filter((o) => !usados.has(o.key) && enviado(o) < velho).map((o) => o.key);
+      if (soltos.length) await env.ARQUIVOS.delete(soltos);
+      cursor = l.truncated ? l.cursor : undefined;
+    } while (cursor);
+  }
+
   async function acesso(eu: Quem, pacienteId: string): Promise<"medico" | "paciente"> {
     const r =
       eu.papel === "medico"
@@ -99,8 +143,37 @@ export function prontuario(env: Env) {
       if (nome)
         passos.push(db.prepare("UPDATE paciente SET nome = ? WHERE id = ? AND user_id IS NULL").bind(nome, pacienteId));
       if (passos.length) await db.batch(passos);
+      /* a lista de exames mudou: apaga os anexos que nenhum exame usa mais.
+         Quem apaga arquivo e so isto (nunca a tela): assim um exame que
+         volta (salvamento que falhou, outra aba) nao perde o arquivo. */
+      if (papel === "medico" && typeof (dados as Record<string, unknown>)["mybody_exams_v1"] === "string")
+        await varreArquivos(pacienteId);
       /* o que o paciente tentou gravar e e so do medico: a tela avisa */
       return { ok: true, ignoradas };
+    },
+
+    /* anexo de exame: o medico grava, os dois leem; apagar e pela varredura */
+    async guardaArquivo(eu: Quem, pacienteId: string, chave: string, tipo: string, corpo: ArrayBuffer) {
+      if ((await acesso(eu, pacienteId)) !== "medico") throw new ErroConta("so-para-medico", 403);
+      if (!CHAVE_ARQUIVO.test(chave)) throw new ErroConta("arquivo-invalido");
+      const t = tipo.split(";")[0]!.trim().toLowerCase();
+      if (!TIPOS_ARQUIVO.has(t)) throw new ErroConta("tipo-de-arquivo", 415);
+      if (!corpo.byteLength) throw new ErroConta("arquivo-invalido");
+      if (corpo.byteLength > MAX_ARQUIVO) throw new ErroConta("grande-demais", 413);
+      /* cada exame tem o seu arquivo: nao troca o de ninguem */
+      if (await env.ARQUIVOS.head(`${pacienteId}/${chave}`)) throw new ErroConta("arquivo-existe", 409);
+      const l = await env.ARQUIVOS.list({ prefix: `${pacienteId}/`, limit: MAX_ARQUIVOS_POR_FICHA });
+      if (l.objects.length >= MAX_ARQUIVOS_POR_FICHA) throw new ErroConta("muitos-arquivos", 413);
+      await env.ARQUIVOS.put(`${pacienteId}/${chave}`, corpo, { httpMetadata: { contentType: t }, customMetadata: { enviado: String(Date.now()) } });
+    },
+
+    async leArquivo(eu: Quem, pacienteId: string, chave: string) {
+      await acesso(eu, pacienteId);
+      if (!CHAVE_ARQUIVO.test(chave)) throw new ErroConta("arquivo-invalido");
+      const o = await env.ARQUIVOS.get(`${pacienteId}/${chave}`);
+      if (!o) throw new ErroConta("arquivo-nao-encontrado", 404);
+      const tipo = o.httpMetadata?.contentType ?? "";
+      return { corpo: o.body, tipo: TIPOS_ARQUIVO.has(tipo) ? tipo : "application/octet-stream" };
     },
   };
 }

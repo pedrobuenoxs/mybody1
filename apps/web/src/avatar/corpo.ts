@@ -46,6 +46,8 @@ export function porteDoCorpo(faixa: string, p: Perfil | null) {
   if (alt > 3) alt = alt / 100;
   const imc = peso / (alt * alt);
   if (!(imc > 0) || !isFinite(imc)) return "normal";
+  /* cortes de IMC do adulto: OMS, WHO Technical Report Series 894 (2000).
+     So escolhem o formato do corpo desenhado; nao aparecem na tela. */
   if (imc < 18.5) return "magro";
   if (imc >= 30) return "gordo";
   return "normal";

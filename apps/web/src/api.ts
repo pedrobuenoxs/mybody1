@@ -55,7 +55,13 @@ export function dadosDoAvatar(f: Ficha): DadosDoAvatar {
     const st = s && typeof s === "object" ? s[id]?.status : undefined;
     estados[id] = st === "warn" || st === "alert" || st === "none" || st === "ok" ? st : "ok";
   }
-  return { perfil: p && typeof p === "object" ? (p as Perfil) : null, estados };
+  /* so o que o desenho usa (o nome e o resto da ficha nao ficam na memoria) */
+  let perfil: Perfil | null = null;
+  if (p && typeof p === "object") {
+    const { sexo, nascimento, idade, peso, altura, skin } = p as Perfil;
+    perfil = { sexo, nascimento, idade, peso, altura, skin };
+  }
+  return { perfil, estados };
 }
 
 export class ErroApi extends Error {

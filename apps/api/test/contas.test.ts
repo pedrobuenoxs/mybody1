@@ -516,3 +516,86 @@ describe("protecoes gerais", () => {
     expect(r).toContain(429);
   });
 });
+
+describe("anexos de exame (R2)", () => {
+  /* manda o arquivo cru, como a ponte faz */
+  function manda(caminho: string, cookie: string, tipo: string, bytes: Uint8Array) {
+    return app.fetch(
+      new Request(BASE + caminho, {
+        method: "PUT",
+        headers: { Origin: BASE, "cf-connecting-ip": ipNovo(), Cookie: cookie, "Content-Type": tipo },
+        body: bytes,
+      }),
+      env as unknown as Env,
+    );
+  }
+  const PDF = new TextEncoder().encode("%PDF-1.4 exame de teste");
+
+  it("medico anexa; ele e o paciente dono abrem; outros nao; tipo e chave conferidos", async () => {
+    const m = await cria("medico");
+    const outro = await cria("medico");
+    const email = unico("anexo");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Anexo", email } })).json.id;
+    const url = `/api/prontuario/${id}/arquivos/exam_1700000000000`;
+
+    expect((await manda(url, m.cookie, "application/pdf", PDF)).status).toBe(200);
+    const r = await bruto(url, { cookie: m.cookie });
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("application/pdf");
+    expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(new Uint8Array(await r.arrayBuffer())).toEqual(PDF);
+
+    /* outro medico: como se nao existisse */
+    expect((await bruto(url, { cookie: outro.cookie })).status).toBe(404);
+    expect((await manda(url, outro.cookie, "application/pdf", PDF)).status).toBe(404);
+
+    /* HTML abriria como pagina do app: recusado */
+    expect((await manda(`/api/prontuario/${id}/arquivos/exam_1`, m.cookie, "text/html", PDF)).status).toBe(415);
+    /* chave fora do formato do app antigo */
+    expect((await manda(`/api/prontuario/${id}/arquivos/..%2Fx`, m.cookie, "application/pdf", PDF)).status).toBe(400);
+    /* acima de 15 MB */
+    expect((await manda(`/api/prontuario/${id}/arquivos/exam_2`, m.cookie, "image/jpeg", new Uint8Array(15 * 1024 * 1024 + 1))).status).toBe(413);
+
+    /* o paciente assume a ficha: le, mas nao grava nem apaga */
+    const token = tokenDoConvite(email);
+    const p = await cria("paciente", "Anexo", email);
+    expect((await chama("/api/convites/aceitar", { method: "POST", cookie: p.cookie, body: { token } })).status).toBe(200);
+    expect((await bruto(url, { cookie: p.cookie })).status).toBe(200);
+    expect((await manda(url, p.cookie, "application/pdf", PDF)).status).toBe(403);
+    /* outro paciente e sem sessao */
+    const outroPac = await cria("paciente");
+    expect((await bruto(url, { cookie: outroPac.cookie })).status).toBe(404);
+    expect((await bruto(url)).status).toBe(401);
+    /* nao troca o arquivo de um exame que ja tem */
+    expect((await manda(url, m.cookie, "application/pdf", PDF)).status).toBe(409);
+    /* o paciente remove o medico: ele perde o acesso ao arquivo */
+    expect((await chama(`/api/meus-medicos/${m.id}`, { method: "DELETE", cookie: p.cookie })).status).toBe(200);
+    expect((await bruto(url, { cookie: m.cookie })).status).toBe(404);
+    expect((await manda(`/api/prontuario/${id}/arquivos/exam_9`, m.cookie, "application/pdf", PDF)).status).toBe(404);
+  });
+
+  it("anexo que nenhum exame cita e apagado quando a lista de exames e salva (o recente fica)", async () => {
+    const m = await cria("medico");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Varre" } })).json.id;
+    const r2 = (env as unknown as Env).ARQUIVOS;
+    const ha2h = String(Date.now() - 2 * 60 * 60 * 1000);
+    for (const k of ["exam_1", "exam_2"])
+      await r2.put(`${id}/${k}`, PDF, { httpMetadata: { contentType: "application/pdf" }, customMetadata: { enviado: ha2h } });
+    await manda(`/api/prontuario/${id}/arquivos/exam_3`, m.cookie, "application/pdf", PDF); /* acabou de subir */
+    const exames = JSON.stringify([{ nome: "Hemograma", ts: 1, f: 1 }]);
+    await chama(`/api/prontuario/${id}`, { method: "PUT", cookie: m.cookie, body: { dados: { mybody_exams_v1: exames } } });
+    const sobra = (await r2.list({ prefix: `${id}/` })).objects.map((o) => o.key.split("/")[1]).sort();
+    expect(sobra).toEqual(["exam_1", "exam_3"]);
+  });
+
+  it("apagar a ficha apaga os anexos dela", async () => {
+    const m = await cria("medico");
+    const id = (await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Some" } })).json.id;
+    await manda(`/api/prontuario/${id}/arquivos/exam_5`, m.cookie, "image/png", PDF);
+    const r2 = (env as unknown as Env).ARQUIVOS;
+    expect((await r2.list({ prefix: `${id}/` })).objects.length).toBe(1);
+    await chama(`/api/meus-pacientes/${id}`, { method: "DELETE", cookie: m.cookie });
+    expect((await r2.list({ prefix: `${id}/` })).objects.length).toBe(0);
+  });
+});

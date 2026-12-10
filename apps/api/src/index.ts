@@ -141,6 +141,14 @@ const porMedicoFichas = async (c: C, next: Next) => {
   }
   await next();
 };
+/* anexos: 30 por minuto por usuario (cada um ate 15 MB) */
+const porMedicoArquivos = async (c: C, next: Next) => {
+  if (c.env.LIMITE) {
+    const { success } = await c.env.LIMITE.limit({ key: "arquivos:" + c.get("usuario").id });
+    if (!success) return c.json({ erro: "muitas-tentativas" }, 429);
+  }
+  await next();
+};
 app.post("/api/meus-pacientes", porMedicoFichas, async (c) => {
   const b = await corpo<{ nome: string; email: string }>(c);
   const email = String(b.email ?? "").trim();
@@ -173,6 +181,24 @@ app.use("/api/prontuario/*", exigeSessao);
 /* 10 chaves de ate ~2 MB cada: 25 MB por pedido e mais que suficiente */
 app.put("/api/prontuario/*", bodyLimit({ maxSize: 25 * 1024 * 1024, onError: (c) => c.json({ erro: "grande-demais" }, 413) }));
 app.get("/api/prontuario/:id", async (c) => c.json(await prontuario(c.env).le(c.get("usuario"), c.req.param("id") ?? "")));
+/* anexo de exame: o arquivo vai cru no corpo, com o tipo no Content-Type */
+const ARQ = "/api/prontuario/:id/arquivos/:chave";
+app.put(ARQ, porMedicoArquivos, async (c) => {
+  await prontuario(c.env).guardaArquivo(c.get("usuario"), c.req.param("id") ?? "", c.req.param("chave") ?? "", c.req.header("content-type") ?? "", await c.req.arrayBuffer());
+  return c.json({ ok: true });
+});
+app.get(ARQ, async (c) => {
+  const a = await prontuario(c.env).leArquivo(c.get("usuario"), c.req.param("id"), c.req.param("chave"));
+  return new Response(a.corpo, {
+    headers: {
+      "Content-Type": a.tipo,
+      "Content-Disposition": "inline",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+      "Cache-Control": "no-store",
+    },
+  });
+});
 app.put("/api/prontuario/:id", async (c) => {
   const b = await corpo<{ dados: unknown }>(c);
   return c.json(await prontuario(c.env).grava(c.get("usuario"), c.req.param("id") ?? "", b.dados));

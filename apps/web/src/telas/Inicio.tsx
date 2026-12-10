@@ -1,0 +1,35 @@
+import { Navigate, useLocation } from "react-router";
+import { Marca } from "../componentes";
+import { useSessao } from "../sessao";
+import { PainelMedico } from "./PainelMedico";
+import { PainelPaciente } from "./PainelPaciente";
+
+export function Inicio() {
+  const { eu, carregando, sair } = useSessao();
+  const loc = useLocation();
+
+  if (carregando) return <main className="pagina" />;
+  if (!eu) return <Navigate to="/entrar" replace />;
+
+  const primeiro = eu.nome.split(" ").filter((x) => !/^(dr|dra)\.?$/i.test(x))[0] ?? eu.nome;
+
+  return (
+    <main className="pagina">
+      <div className="topo">
+        <Marca />
+        <button type="button" className="link cinza" onClick={() => confirm("Sair da conta neste aparelho?") && sair()}>
+          Sair
+        </button>
+      </div>
+      <div>
+        <h1>Olá, {eu.papel === "medico" ? eu.nome : primeiro}</h1>
+        <p className="sub">{eu.papel === "medico" ? "Seus pacientes" : "Sua saúde, acompanhada"}</p>
+      </div>
+      {eu.papel === "medico" ? (
+        <PainelMedico eu={eu} />
+      ) : (
+        <PainelPaciente avisoInicial={(loc.state as { aviso?: string } | null)?.aviso} />
+      )}
+    </main>
+  );
+}

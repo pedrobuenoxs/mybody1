@@ -1,0 +1,38 @@
+import { useNavigate } from "react-router";
+import { Marca } from "../componentes";
+
+export function Privacidade() {
+  const ir = useNavigate();
+  return (
+    <main className="pagina texto">
+      <Marca />
+      <h1>Privacidade</h1>
+
+      <h2>O que guardamos</h2>
+      <p>Nome, e-mail e senha (guardada de forma que nem nós conseguimos ler). Para pacientes, também os dados de saúde registrados no app: os que você envia e os que os seus médicos registram, como exames, remédios e consultas.</p>
+
+      <h2>Quem vê</h2>
+      <p>Você, e os médicos que você autorizou: digitando o código deles, ativando a conta que eles criaram para você, ou aceitando o pedido deles. Você pode remover um médico a qualquer momento, e ele deixa de ver seus dados.</p>
+
+      <h2>Onde fica</h2>
+      <p>Nos servidores da Cloudflare, fora do Brasil (Estados Unidos), com conexão sempre criptografada.</p>
+
+      <h2>Seus direitos</h2>
+      <p>Você pode pedir uma cópia dos seus dados, correção ou exclusão da conta a qualquer momento, falando com o seu médico ou com o responsável pelo MYBODY.</p>
+
+      <h2>O MYBODY não substitui o médico</h2>
+      <p>É uma ferramenta de acompanhamento. Não faz diagnóstico e não substitui consulta nem o prontuário oficial.</p>
+
+      <h2>Anatomia</h2>
+      <p>
+        Os órgãos do avatar vêm do <a href="https://github.com/Z-Anatomy/models-of-human-anatomy">Z-Anatomy</a> e do{" "}
+        <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, sob licença{" "}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA 4.0</a>.
+      </p>
+
+      <button type="button" className="botao claro" onClick={() => (history.length > 1 ? ir(-1) : ir("/"))}>
+        Voltar
+      </button>
+    </main>
+  );
+}

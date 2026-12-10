@@ -3,13 +3,8 @@ import { APIError } from "better-auth/api";
 import type { Env } from "./env";
 import { confereSenha, hashSenha } from "./senha";
 
-/* Cadastro aberto? So enquanto nao existe nenhuma conta, ou se
-   ALLOW_SIGNUP for "true". */
-export async function cadastroAberto(env: Env): Promise<boolean> {
-  if (env.ALLOW_SIGNUP === "true") return true;
-  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM "user"').first<{ n: number }>();
-  return !r || r.n === 0;
-}
+export const PAPEIS = ["paciente", "medico"] as const;
+export type Papel = (typeof PAPEIS)[number];
 
 /* Uma instancia por requisicao: no Workers o env so existe dentro dela. */
 export function criaAuth(env: Env, req: Request) {
@@ -23,20 +18,23 @@ export function criaAuth(env: Env, req: Request) {
       minPasswordLength: 8,
       password: { hash: hashSenha, verify: confereSenha },
     },
+    user: {
+      additionalFields: {
+        /* escolhido na tela de criar conta: "Sou paciente" / "Sou medico" */
+        papel: { type: "string", required: false, defaultValue: "paciente", input: true },
+      },
+    },
     session: {
-      expiresIn: 60 * 60 * 24 * 30, // 30 dias: o medico nao deve ter de entrar todo dia
+      expiresIn: 60 * 60 * 24 * 30, // 30 dias
       updateAge: 60 * 60 * 24,
     },
     databaseHooks: {
       user: {
         create: {
-          /* Cadastro fechado: so a primeira conta (a do medico) pode ser
-             criada, a menos que ALLOW_SIGNUP seja "true". Equivale ao
-             PERMITE_CADASTRO=false do app antigo, mas agora no servidor,
-             onde ninguem consegue desligar pelo navegador. */
           before: async (user) => {
-            if (!(await cadastroAberto(env))) throw new APIError("FORBIDDEN", { message: "SIGNUP_CLOSED" });
-            return { data: user };
+            const papel = (user as { papel?: unknown }).papel ?? "paciente";
+            if (!PAPEIS.includes(papel as Papel)) throw new APIError("BAD_REQUEST", { message: "PAPEL_INVALIDO" });
+            return { data: { ...user, papel } };
           },
         },
       },

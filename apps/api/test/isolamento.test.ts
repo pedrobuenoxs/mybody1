@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import type { Env } from "../src/env";
 
-/* PROVA DE ISOLAMENTO: um medico nunca enxerga, altera ou apaga o
+/* Prontuario antigo (/legacy/). PROVA DE ISOLAMENTO: um medico nunca enxerga, altera ou apaga o
    paciente do outro, e sem sessao nada abre. Se este teste quebrar,
    nao publique. */
 
@@ -21,8 +21,7 @@ function chama(caminho: string, op: RequestInit & { cookie?: string } = {}, extr
 async function criaMedico(email: string): Promise<string> {
   const r = await chama(
     "/api/auth/sign-up/email",
-    { method: "POST", body: JSON.stringify({ email, password: "senha-segura-1", name: email }) },
-    { ALLOW_SIGNUP: "true" },
+    { method: "POST", body: JSON.stringify({ email, password: "senha-segura-1", name: email, papel: "medico" }) },
   );
   expect(r.status).toBe(200);
   const cookie = r.headers.get("set-cookie");
@@ -69,6 +68,15 @@ describe("isolamento entre medicos", () => {
     }
   });
 
+  it("paciente nao entra no prontuario antigo", async () => {
+    const r0 = await chama("/api/auth/sign-up/email", {
+      method: "POST",
+      body: JSON.stringify({ email: "pac-legado@teste.dev", password: "senha-segura-1", name: "p", papel: "paciente" }),
+    });
+    const ck = r0.headers.get("set-cookie")!.split(";")[0]!;
+    expect((await chama("/api/dados/pacientes", { cookie: ck })).status).toBe(403);
+  });
+
   it("cookie inventado nao abre", async () => {
     const r = await chama("/api/dados/pacientes", { cookie: "better-auth.session_token=inventado" });
     expect(r.status).toBe(401);
@@ -80,24 +88,6 @@ describe("https", () => {
     const r = await app.fetch(new Request("http://mybody.test/api/dados/pacientes"), env as unknown as Env);
     expect(r.status).toBe(301);
     expect(r.headers.get("location")).toBe("https://mybody.test/api/dados/pacientes");
-  });
-});
-
-describe("cadastro", () => {
-  it("fecha depois da primeira conta", async () => {
-    /* banco zerado: simula a instalacao nova */
-    const db = (env as unknown as Env).DB;
-    await db.batch([db.prepare('DELETE FROM "session"'), db.prepare('DELETE FROM "account"'), db.prepare('DELETE FROM "user"')]);
-    const primeira = await chama("/api/auth/sign-up/email", {
-      method: "POST",
-      body: JSON.stringify({ email: "dono@teste.dev", password: "senha-segura-1", name: "dono" }),
-    });
-    expect(primeira.status).toBe(200);
-    const segunda = await chama("/api/auth/sign-up/email", {
-      method: "POST",
-      body: JSON.stringify({ email: "intruso@teste.dev", password: "senha-segura-1", name: "x" }),
-    });
-    expect(segunda.status).toBe(403);
   });
 });
 

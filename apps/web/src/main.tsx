@@ -1,22 +1,27 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-
-/* Fase 3 do plano: as telas novas nascem aqui, uma por vez.
-   Ate la, o app de verdade e o antigo, em /legacy/. */
-function App() {
-  return (
-    <main style={{ fontFamily: "system-ui", padding: 24, maxWidth: 480, margin: "0 auto" }}>
-      <h1>MYBODY</h1>
-      <p>A versão nova está em construção.</p>
-      <p>
-        <a href="/legacy/">Abrir o MYBODY</a>
-      </p>
-    </main>
-  );
-}
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import "./estilo.css";
+import { SessaoProvider } from "./sessao";
+import { Convite } from "./telas/Convite";
+import { CriarConta } from "./telas/CriarConta";
+import { Entrar } from "./telas/Entrar";
+import { Inicio } from "./telas/Inicio";
+import { Privacidade } from "./telas/Privacidade";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <SessaoProvider>
+        <Routes>
+          <Route path="/" element={<Inicio />} />
+          <Route path="/entrar" element={<Entrar />} />
+          <Route path="/criar-conta" element={<CriarConta />} />
+          <Route path="/convite/:token" element={<Convite />} />
+          <Route path="/privacidade" element={<Privacidade />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </SessaoProvider>
+    </BrowserRouter>
   </StrictMode>,
 );

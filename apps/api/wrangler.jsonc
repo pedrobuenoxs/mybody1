@@ -18,12 +18,9 @@
       "migrations_dir": "migrations"
     }
   ],
-  "vars": {
-    // "true" libera criar conta mesmo depois da primeira. Sem isso, so a
-    // primeira conta pode ser criada (o medico), e o cadastro fecha.
-    "ALLOW_SIGNUP": "false"
-  },
   "routes": [{ "pattern": "mybody.pedrobuenoxs.com", "custom_domain": true }],
   "workers_dev": false,
+  // local: o Worker ve https, igual a producao (senao o redirecionamento http->https entra em loop)
+  "dev": { "upstream_protocol": "https" },
   "observability": { "enabled": true }
 }

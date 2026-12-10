@@ -104,7 +104,7 @@ function Casca() {
   }, [!perfil]); /* a barra so existe depois do cadastro */
   useEffect(() => {
     const on = barra.current?.querySelector<HTMLElement>("a.on");
-    if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
   }, [pathname]);
 
   async function voltar() {

@@ -13,6 +13,7 @@ export default defineConfig(async () => {
           bindings: {
             TEST_MIGRATIONS: migrations,
             BETTER_AUTH_SECRET: "segredo-so-de-teste-com-mais-de-32-caracteres",
+            EMAIL_MODO: "teste",
           },
         },
       }),

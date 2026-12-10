@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
+import { enviaEmail, modelo } from "./email";
 import type { Env } from "./env";
 import { confereSenha, hashSenha } from "./senha";
 
@@ -16,12 +17,38 @@ export function criaAuth(env: Env, req: Request) {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
+      maxPasswordLength: 128,
       password: { hash: hashSenha, verify: confereSenha },
+      /* So entra quem confirmou o e-mail. Sem isto, qualquer um criava
+         conta com o e-mail de outra pessoa e tomava o lugar dela. */
+      requireEmailVerification: true,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * 60, // 1 hora
+      sendResetPassword: async ({ user, url }) => {
+        await enviaEmail(env, {
+          para: user.email,
+          assunto: "Trocar a senha do MYBODY",
+          ...modelo("Trocar a senha", "Recebemos um pedido para trocar a senha da sua conta. O link vale por 1 hora.", "Criar nova senha", url),
+        });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24, // 24 horas
+      sendVerificationEmail: async ({ user, url }) => {
+        await enviaEmail(env, {
+          para: user.email,
+          assunto: "Confirme seu e-mail no MYBODY",
+          ...modelo(`Olá, ${user.name.split(" ")[0]}`, "Confirme seu e-mail para começar a usar o MYBODY.", "Confirmar e-mail", url),
+        });
+      },
     },
     user: {
       additionalFields: {
-        /* escolhido na tela de criar conta: "Sou paciente" / "Sou medico" */
-        papel: { type: "string", required: false, defaultValue: "paciente", input: true },
+        /* Lido do pedido so na criacao da conta (hook abaixo). input:false
+           impede que o usuario troque o proprio papel depois. */
+        papel: { type: "string", required: false, defaultValue: "paciente", input: false },
       },
     },
     session: {
@@ -31,10 +58,20 @@ export function criaAuth(env: Env, req: Request) {
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => {
-            const papel = (user as { papel?: unknown }).papel ?? "paciente";
+          before: async (user, ctx) => {
+            const pedido = (ctx?.body ?? {}) as { papel?: unknown };
+            const papel = pedido.papel ?? "paciente";
             if (!PAPEIS.includes(papel as Papel)) throw new APIError("BAD_REQUEST", { message: "PAPEL_INVALIDO" });
-            return { data: { ...user, papel } };
+            if (typeof user.name !== "string" || user.name.trim().length === 0 || user.name.length > 120)
+              throw new APIError("BAD_REQUEST", { message: "NOME_INVALIDO" });
+            return { data: { ...user, name: user.name.trim(), papel } };
+          },
+        },
+        update: {
+          /* papel nunca muda pela API */
+          before: async (dados) => {
+            if ("papel" in dados) throw new APIError("BAD_REQUEST", { message: "PAPEL_NAO_MUDA" });
+            return { data: dados };
           },
         },
       },

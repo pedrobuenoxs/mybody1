@@ -18,6 +18,11 @@
       "migrations_dir": "migrations"
     }
   ],
+  "vars": {
+    "EMAIL_DE": "MYBODY <naoresponda@mybody.pedrobuenoxs.com>"
+  },
+  // 30 pedidos por minuto por IP nas rotas publicas e de senha (src/index.ts)
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
   "routes": [{ "pattern": "mybody.pedrobuenoxs.com", "custom_domain": true }],
   "workers_dev": false,
   // local: o Worker ve https, igual a producao (senao o redirecionamento http->https entra em loop)

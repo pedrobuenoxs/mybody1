@@ -182,6 +182,14 @@
     },
   };
 
+  /* Enquanto o app nao tem dono, a tela de entrada ja abre em "criar
+     conta", sem precisar do ?criar=1 no endereco. */
+  window.MYBODY_CADASTRO_ABERTO = false;
+  window.MYBODY_CADASTRO = fetch("/api/cadastro", { credentials: "same-origin" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { window.MYBODY_CADASTRO_ABERTO = !!(j && j.aberto); return window.MYBODY_CADASTRO_ABERTO; })
+    ["catch"](function () { return false; });
+
   var iniciado = false;
   window.firebase = {
     apps: [],

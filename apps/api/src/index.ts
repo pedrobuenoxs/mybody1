@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { criaAuth } from "./auth";
+import { cadastroAberto, criaAuth } from "./auth";
 import { dadosDo } from "./db";
 import type { Env } from "./env";
 
@@ -13,6 +13,9 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 app.get("/", (c) => c.redirect("/legacy/", 302));
 
 app.get("/api/saude", (c) => c.json({ ok: true }));
+
+/* a tela de entrada pergunta isto para saber se oferece "criar conta" */
+app.get("/api/cadastro", async (c) => c.json({ aberto: await cadastroAberto(c.env) }));
 
 app.on(["GET", "POST"], "/api/auth/*", (c) => criaAuth(c.env, c.req.raw).handler(c.req.raw));
 

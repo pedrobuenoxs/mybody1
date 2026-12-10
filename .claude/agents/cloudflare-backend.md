@@ -35,7 +35,7 @@ by D1.
 1. Every route with user data requires a session (`exigeSessao`); the user
    id comes from the session, never from the request body or URL.
 2. Patient data is reached only through queries that check the `vinculo`
-   (doctor, status `ativo`) or ownership (patient) in the same SQL, kept in
+   (doctor) or ownership (patient) in the same SQL, kept in
    one module (today `apps/api/src/contas.ts`). Never build SQL from
    strings; use `prepare().bind()`.
 3. `user.papel` decides the routes (`exigePapel`); it must never be
@@ -50,8 +50,9 @@ by D1.
 - vitest with `@cloudflare/vitest-plugin` (real D1 in Miniflare), in
   `apps/api/test/`.
 - Must keep passing: `contas.test.ts` (doctor only sees linked patients,
-  pending gives no access, invites single-use, roles separated, 401 without
-  session). Every new patient-data route gets the same kind of test.
+  invites give no access until the patient accepts, invites single-use,
+  roles separated, 401 without session). Emails are read from
+  `CAIXA_DE_TESTE` (`src/email.ts`). Every new patient-data route gets the same kind of test.
 
 ## Deploy
 - `pnpm deploy` = build web, then `wrangler deploy`. Remote migrations need

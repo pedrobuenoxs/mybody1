@@ -29,8 +29,9 @@ the restore from backup all work on the deployed URL.
 
 ## Phase 1b: patient and doctor accounts  `[x]`
 See `docs/PRODUCT.md`. Sign-up as patient or doctor, doctor code, doctor
-adds patient by email (activation link), patient links by code, pending
-requests, React login screens. The legacy app is no longer served (2026-12-10):
+invites patient by email (Resend; the link is created only by the patient's
+accept), patient links by code, email confirmation, password reset, rate
+limits, React login screens. The legacy app is no longer served (2026-12-10):
 it lives in `legacy/` as the reference for porting, and its D1 tables were
 dropped (`0003_sem_prontuario_antigo.sql`).
 
@@ -64,7 +65,6 @@ Screen by screen, each behind a route, legacy still at `/legacy`:
 ## Phase 1.5: small but important  `[ ]`
 - [ ] import the doctor's existing Firebase data (one-off script: read his
       Firestore with his login, write to D1 through the API)
-- [ ] password reset without email: an admin command (`pnpm senha:nova`)
 - [ ] daily D1 backup: D1 Time Travel keeps 30 days; add a weekly export to R2
 - [ ] diagnostics screen still talks about Firebase/GitHub Pages: rewrite for the new server
 

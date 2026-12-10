@@ -16,18 +16,24 @@ it to be **an app the patient uses, shared with their doctors**:
 
 ## Accounts and consent (built: Phase 1b)
 
-- Sign-up asks "Sou paciente" or "Sou médico".
+- Sign-up asks "Sou paciente" or "Sou médico", and the email must be
+  confirmed (link by email) before the first login. Doctor sign-up is open
+  to anyone: an **accepted risk** (decided 2026-12-10). A doctor account
+  sees nothing until a patient links to it, so the harm is limited to
+  someone posing as a doctor to a patient who trusts them.
 - Each doctor has a short public **code** (6 characters, no 0/O/1/I/L).
-- A patient links to a doctor by typing the code (that is the patient's
-  consent; the link is active at once).
-- A doctor adds a patient by email:
-  - new email: the patient account is created without a password and is
-    linked at once; the doctor gets an **activation link** to send (WhatsApp,
-    since there is no email provider yet). The patient sets a password
-    through it, and that validates the account;
-  - existing patient: a **pending request**; the doctor sees nothing until
-    the patient accepts.
+- **A link (vinculo) is only ever created by a patient action**:
+  - the patient types the doctor's code (or opens the doctor's shared link,
+    which pre-fills the code; the patient still confirms);
+  - the doctor **invites by email**: the invite goes to the patient's
+    inbox, never to the doctor. The patient opens it and either creates an
+    account (the email is proven by the link) or logs in, then accepts.
+    A patient who already has an account also sees the invite inside the
+    app and can accept or refuse there.
+- The doctor gets the same answer ("convite enviado") whether or not the
+  email has an account: the app never tells a doctor who uses it.
 - Either side can remove the link at any time; the doctor then loses access.
+- Password reset by email (link valid 1 hour).
 
 ## Who can do what (target)
 

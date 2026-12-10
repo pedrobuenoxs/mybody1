@@ -27,8 +27,18 @@ through the HTTPS redirect and HSTS header first.
   the data is outside Brazil.
 - **Better Auth**: email + password in our own D1. Passwords use
   PBKDF2-SHA256 (WebCrypto, `src/senha.ts`) instead of the default scrypt,
-  which can exceed the Workers free-plan CPU limit. No email provider yet,
-  so no password-reset email, and activation links are shared by the doctor.
+  which can exceed the Workers free-plan CPU limit. Email confirmation is
+  required to log in; password reset by email.
+- **Resend** sends the app's emails (`src/email.ts`): confirmation,
+  password reset, doctor invites. It is a third party that receives only
+  the recipient's name, email address and the link: never health data. The
+  API key is the Worker secret `RESEND_API_KEY`; the sender is
+  `vars.EMAIL_DE` in `wrangler.jsonc` (domain verified in Resend). Without
+  the key, tests keep emails in memory (`EMAIL_MODO=teste`) and local dev
+  prints them in the terminal (`EMAIL_MODO=terminal` in `.dev.vars`).
+- **Rate limit**: the `LIMITE` binding (30 requests / minute / IP) guards
+  the public routes (doctor code lookup, invites) and sign-in, sign-up and
+  password routes.
 
 ## Data model (D1)
 
@@ -37,17 +47,23 @@ Migrations live in `apps/api/migrations/`; never edit an applied one.
 - `user`, `session`, `account`, `verification`: Better Auth. `user.papel`
   is `paciente` (default) or `medico`.
 - `medico(user_id, codigo)`: the doctor's public 6-character code.
-- `vinculo(medico_id, paciente_id, status, criado_por, criado_em)`: the
-  consent record. **A doctor may see a patient's data only while an `ativo`
-  vinculo exists.** `pendente` means a doctor asked to follow a patient who
-  already had an account; it grants nothing until the patient accepts.
-- `convite(token_hash, paciente_id, medico_id, expira, usado_em)`:
-  activation links. Only the SHA-256 of the token is stored; 14-day expiry;
-  single use; activating invalidates the patient's other links.
+- `vinculo(medico_id, paciente_id, origem, criado_em)`: the consent
+  record. **A doctor may see a patient's data only while a vinculo
+  exists**, and a vinculo is only inserted by a patient action (`origem`:
+  `codigo` or `convite`).
+- `convite(id, medico_id, email, nome, token_hash, criado_em, expira,
+  usado_em)`: a doctor's invite to an email address. It grants nothing by
+  itself. Only the SHA-256 of the token is stored; 14-day expiry; single
+  use; re-sending swaps the token (the old link dies). The token travels
+  in the URL fragment (`/convite#TOKEN`, never sent to the server on page
+  load) and then in POST bodies; `Referrer-Policy: no-referrer` on all
+  responses.
 
-A doctor-created patient is a `user` row with no `account` row (no
-password). The invite sets the password by inserting the Better Auth
-`account` row with our PBKDF2 hash.
+Creating an account from an invite (`criaContaPeloLink`) inserts the
+Better Auth `user` (email already verified: the link proved it) and
+`account` rows with our PBKDF2 hash, in one D1 batch that only proceeds if
+that same request marked the invite used, so two taps never make two
+accounts.
 
 Clinical data per patient is the next step (see `docs/PRODUCT.md` and
 `docs/MIGRATION-PLAN.md`).
@@ -61,10 +77,15 @@ D1 has no row-level security, so:
 - All SQL for accounts and links lives in `apps/api/src/contas.ts`. Future
   patient-data SQL must check the `vinculo` (doctor) or ownership (patient)
   in the same query, inside one module, never ad hoc in routes.
-- `apps/api/test/contas.test.ts` proves: doctors only see linked patients,
-  pending requests give no access, invite links are single-use and
-  patient-specific, roles can't use each other's routes, no session or a
-  forged cookie gets 401, http redirects to https.
+- `user.papel` is set once at sign-up (`input: false` plus a
+  `databaseHooks` guard); update-user cannot change it.
+- `apps/api/test/contas.test.ts` proves: login needs a confirmed email,
+  the role can't change, doctors only see linked patients, invites give no
+  access until the patient accepts, the doctor never sees the token and
+  gets the same answer for any email, invite links are single-use and
+  email-specific, two simultaneous taps make one account, roles can't use
+  each other's routes, no session or a forged cookie gets 401, http
+  redirects to https, the rate limit kicks in.
 
 ## The legacy app
 

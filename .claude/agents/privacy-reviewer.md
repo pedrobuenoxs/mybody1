@@ -17,14 +17,16 @@ with a concrete failure scenario each.
 ## Checklist
 **Isolation**
 - Every patient query takes the user id from the session and checks the
-  `vinculo` (doctor, `ativo`) or ownership (patient). Look for patient SQL
+  `vinculo` (doctor) or ownership (patient). Look for patient SQL
   outside its module, and any route that takes an owner or user id from input.
-- `apps/api/test/contas.test.ts` (doctor sees only `ativo`-linked
-  patients; pending gives nothing; roles separated) still covers new tables
+- `apps/api/test/contas.test.ts` (doctor sees only linked patients;
+  an invite gives nothing until the patient accepts; roles separated) still covers new tables
   and routes.
 
 **Auth**
-- `user.papel` cannot be changed by the user after sign-up; session cookie flags; rate limiting on sign-in;
+- `user.papel` cannot be changed by the user after sign-up; session cookie flags; rate limiting (`LIMITE`) on public and sign-in routes;
+  invite and reset tokens never logged, never in a URL path, never shown to the doctor;
+  Resend (`src/email.ts`) receives only name, email and link;
   no secrets in `wrangler.jsonc`, the client bundle or git history.
 
 **Data in transit and at rest**

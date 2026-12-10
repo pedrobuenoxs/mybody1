@@ -17,7 +17,7 @@ developer: prefer the simplest thing that works, and few moving parts.
 
 | Area | State |
 |---|---|
-| Accounts | **live**: patient / doctor sign-up, doctor code, doctor adds patient by email with activation link, pending requests (`apps/api/src/contas.ts`, `apps/web/src/telas/`) |
+| Accounts | **live**: patient / doctor sign-up, doctor code, email confirmation and reset, doctor invites patient by email (Resend), the patient's accept creates the link (`apps/api/src/contas.ts`, `apps/web/src/telas/`) |
 | Patient clinical data | next: see `docs/MIGRATION-PLAN.md` |
 | Avatar | to port from `legacy/` to React Three Fiber |
 | Clinical calculations | to port from `legacy/index.html` to TS with parity tests |
@@ -43,7 +43,7 @@ the file. Lines 798–4437 are vendored three.js / GLTFLoader / base64 GLB:
 4. **Patient data is health data (LGPD "dado sensível").** Never log it,
    never send it to third parties, never put real patient data in fixtures,
    tests, screenshots or commits. **A doctor reaches a patient's data only
-   through an `ativo` vinculo; the user id always comes from the session.**
+   through a vinculo, which only the patient creates; the user id always comes from the session.**
    See `docs/ARCHITECTURE.md`. D1 is outside Brazil; the privacy page says so.
 5. **Patients see, doctors write** the clinical record (exams, medications,
    consultations). Patients write their own daily data and vitals.
@@ -60,6 +60,7 @@ apps/web/            Vite + React SPA (login, patient and doctor screens)
 apps/api/            Cloudflare Worker: Hono, Better Auth, D1
   src/index.ts       routes, session and role guards, HTTPS redirect
   src/contas.ts      accounts, doctor codes, links, invites (all their SQL)
+  src/email.ts       Resend; the only third party, gets name + email + link only
   src/senha.ts       PBKDF2 password hashing (Workers CPU limit)
   migrations/        D1 migrations, never edit an applied one
   test/              vitest in the Workers runtime with a real local D1
@@ -84,7 +85,9 @@ pnpm db:migrate:remote # BEFORE a deploy that needs a new migration
 pnpm deploy            # tests + typecheck + build + wrangler deploy
 ```
 
-`apps/api/.dev.vars` (git-ignored) needs `BETTER_AUTH_SECRET=<any 32+ chars>`.
+`apps/api/.dev.vars` (git-ignored) needs `BETTER_AUTH_SECRET=<any 32+ chars>`
+and `EMAIL_MODO=terminal` (emails are printed by `wrangler dev`).
+Production secrets: `BETTER_AUTH_SECRET`, `RESEND_API_KEY`.
 The production secret lives only in Cloudflare. Deploys and remote
 migrations touch real data: confirm with the user first.
 

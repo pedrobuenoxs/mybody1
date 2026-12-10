@@ -39,7 +39,12 @@ export function leAchados(t: string | undefined): Achados {
 /** legado loadFotos */
 export function leFotos(t: string | undefined): Fotos {
   const r = leJson(t);
-  return r && typeof r === "object" ? (r as Fotos) : {};
+  if (!r || typeof r !== "object") return {};
+  /* so fotos embutidas: um endereco de fora faria o aparelho do paciente
+     pedir algo a terceiros ao abrir a ferida */
+  const limpo: Fotos = {};
+  for (const [k, v] of Object.entries(r)) if (typeof v === "string" && v.startsWith("data:image/")) limpo[k] = v;
+  return limpo;
 }
 
 /** legado achadoNovoId */

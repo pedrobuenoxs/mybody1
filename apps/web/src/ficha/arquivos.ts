@@ -48,6 +48,8 @@ export async function abreArquivo(id: string, chave: string): Promise<boolean> {
     const r = await fetch(urlArquivo(id, chave), { credentials: "same-origin" });
     if (!r.ok) return false;
     blob = await r.blob();
+    /* o endereco local herda a origem do app: so abre os tipos aceitos */
+    if (!TIPOS_ANEXO.test(blob.type)) return false;
   } catch {
     return false;
   }

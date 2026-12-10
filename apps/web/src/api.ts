@@ -70,12 +70,13 @@ export class ErroApi extends Error {
   }
 }
 
-async function pede<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+async function pede<T>(metodo: string, caminho: string, corpo?: unknown, keepalive = false): Promise<T> {
   let r: Response;
   try {
     r = await fetch(caminho, {
       method: metodo,
       credentials: "same-origin",
+      keepalive,
       headers: corpo === undefined ? undefined : { "Content-Type": "application/json" },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
@@ -114,6 +115,10 @@ export const api = {
   /* grava so as chaves mandadas; devolve as que o servidor nao aceitou do papel */
   gravaFicha: (pacienteId: string, dados: Record<string, string>) =>
     pede<{ ok: true; ignoradas?: string[] }>("PUT", `/api/prontuario/${id(pacienteId)}`, { dados }),
+  /* ao fechar o app: o navegador termina o envio mesmo com a pagina indo embora
+     (keepalive so aceita corpos pequenos, ~64 KB) */
+  gravaFichaNaSaida: (pacienteId: string, dados: Record<string, string>) =>
+    pede("PUT", `/api/prontuario/${id(pacienteId)}`, { dados }, true),
   meusMedicos: () => pede<MeusMedicos>("GET", "/api/meus-medicos"),
   vincularMedico: (codigo: string) => pede<{ nome: string }>("POST", "/api/meus-medicos", { codigo }),
   desvincularMedico: (medicoId: string) => pede("DELETE", `/api/meus-medicos/${id(medicoId)}`),

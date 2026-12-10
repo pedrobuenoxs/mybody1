@@ -122,6 +122,15 @@ export function FichaProvider({
 
   /* sair com edicao pendente: o navegador pergunta; e tenta mandar */
   useEffect(() => {
+    /* celular: o app vai para o fundo ou fecha (o iPhone nem sempre avisa com
+       beforeunload). Manda o que falta com keepalive, que sobrevive a pagina;
+       se nao chegar, a volta para a aba manda de novo. */
+    const saindo = () => {
+      const f = falta();
+      if (!Object.keys(f).length) return;
+      if (JSON.stringify({ dados: f }).length < 60000) void api.gravaFichaNaSaida(id, f).catch(() => {});
+      else void envia();
+    };
     const antes = (e: BeforeUnloadEvent) => {
       if (Object.keys(falta()).length) {
         void envia();
@@ -130,15 +139,18 @@ export function FichaProvider({
     };
     /* voltou para a aba (ex.: entrou de novo em outra aba): tenta de novo */
     const volta = () => {
-      if (document.visibilityState === "visible" && Object.keys(falta()).length) void envia();
+      if (document.visibilityState === "hidden") saindo();
+      else if (Object.keys(falta()).length) void envia();
     };
     addEventListener("beforeunload", antes);
+    addEventListener("pagehide", saindo);
     document.addEventListener("visibilitychange", volta);
     return () => {
       removeEventListener("beforeunload", antes);
+      removeEventListener("pagehide", saindo);
       document.removeEventListener("visibilitychange", volta);
     };
-  }, [envia, falta]);
+  }, [id, envia, falta]);
 
   const valor = useMemo<Ctx>(
     () => ({ id, nome, papel, dados, grava, estado, ignoradas, salvaTudo }),

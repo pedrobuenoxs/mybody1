@@ -10,4 +10,5 @@ export interface Env {
   EMAIL_MODO?: string;
   /** limite de pedidos por IP nas rotas publicas (opcional em dev/teste) */
   LIMITE?: RateLimit;
+  LIMITE_EMAIL?: RateLimit;
 }

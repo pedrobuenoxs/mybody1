@@ -25,7 +25,7 @@ with a concrete failure scenario each.
 
 **Auth**
 - `user.papel` cannot be changed by the user after sign-up; session cookie flags; rate limiting (`LIMITE`) on public and sign-in routes;
-  invite and reset tokens never logged, never in a URL path, never shown to the doctor;
+  login codes and invite tokens never logged, never in a URL path, never shown to the doctor;
   Resend (`src/email.ts`) receives only name, email and link;
   no secrets in `wrangler.jsonc`, the client bundle or git history.
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, ErroApi, mensagem, type ConviteLido } from "../api";
+import { CodigoPorEmail } from "../CodigoPorEmail";
 import { Aviso, Marca } from "../componentes";
 import { useSessao } from "../sessao";
 
@@ -63,10 +64,8 @@ export function Convite() {
                 Sair desta conta
               </button>
             </>
-          ) : convite.temConta ? (
-            <EntrarEAceitar token={token} email={convite.email} aoAceitar={pronto} />
           ) : (
-            <CriarEAceitar token={token} convite={convite} aoAceitar={pronto} />
+            <EntrarEAceitar token={token} convite={convite} aoAceitar={pronto} />
           )}
         </>
       )}
@@ -104,98 +103,32 @@ function Aceitar({ token, aoAceitar }: { token: string; aoAceitar: () => Promise
   );
 }
 
-/* ja tem conta: entra aqui mesmo e aceita */
-function EntrarEAceitar({ token, email, aoAceitar }: { token: string; email: string; aoAceitar: () => Promise<void> }) {
-  const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    setErro("");
-    setOcupado(true);
-    try {
-      await api.entrar(email, senha);
-      await api.aceitarConvitePeloLink(token);
-      await aoAceitar();
-    } catch (x) {
-      setErro(mensagem(x));
-      setOcupado(false);
-    }
-  }
-
-  return (
-    <form onSubmit={enviar}>
-      <p className="miudo">Você já tem conta. Entre para aceitar.</p>
-      <label>
-        E-mail
-        <input type="email" value={email} readOnly autoComplete="username" />
-      </label>
-      <label>
-        Senha
-        <input type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-      </label>
-      <Aviso>{erro}</Aviso>
-      <button className="botao" disabled={ocupado}>
-        {ocupado ? "Entrando…" : "Entrar e aceitar"}
-      </button>
-      <Link className="link" to="/esqueci-senha">
-        Esqueci minha senha
-      </Link>
-    </form>
-  );
-}
-
-/* ainda nao tem conta: cria aqui, ja confirmada (o link chegou no e-mail) */
-function CriarEAceitar({ token, convite, aoAceitar }: { token: string; convite: ConviteLido; aoAceitar: () => Promise<void> }) {
+/* sem login: codigo no e-mail do convite (cria a conta se ainda nao tem), e aceita */
+function EntrarEAceitar({ token, convite, aoAceitar }: { token: string; convite: ConviteLido; aoAceitar: () => Promise<void> }) {
   const [nome, setNome] = useState(convite.nome);
-  const [senha, setSenha] = useState("");
-  const [senha2, setSenha2] = useState("");
-  const [erro, setErro] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    setErro("");
-    if (senha.length < 8) return setErro("A senha precisa ter pelo menos 8 caracteres.");
-    if (senha !== senha2) return setErro("As duas senhas não são iguais.");
-    setOcupado(true);
-    try {
-      const { email } = await api.criarContaPeloConvite(token, nome.trim(), senha);
-      await api.entrar(email, senha);
-      await aoAceitar();
-    } catch (x) {
-      setErro(mensagem(x));
-      setOcupado(false);
-    }
-  }
-
   return (
-    <form onSubmit={enviar}>
-      <p className="miudo">Crie sua senha para aceitar e começar.</p>
-      <label>
-        Seu nome
-        <input autoComplete="name" required maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
-      </label>
-      <label>
-        E-mail
-        <input type="email" value={convite.email} readOnly autoComplete="username" />
-      </label>
-      <label>
-        Senha (pelo menos 8 caracteres)
-        <input type="password" autoComplete="new-password" required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} />
-      </label>
-      <label>
-        Repita a senha
-        <input type="password" autoComplete="new-password" required value={senha2} onChange={(e) => setSenha2(e.target.value)} />
-      </label>
-      <Aviso>{erro}</Aviso>
-      <button className="botao" disabled={ocupado}>
-        {ocupado ? "Criando…" : "Criar conta e aceitar"}
-      </button>
-      <p className="miudo" style={{ textAlign: "center" }}>
-        Ao criar a conta você concorda com a <Link to="/privacidade">política de privacidade</Link>.
-      </p>
-    </form>
+    <>
+      {!convite.temConta && (
+        <label>
+          Seu nome
+          <input autoComplete="name" required maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
+        </label>
+      )}
+      <CodigoPorEmail
+        emailFixo={convite.email}
+        novaConta={convite.temConta ? undefined : { nome, papel: "paciente" }}
+        antes={() => (!convite.temConta && !nome.trim() ? "Digite seu nome." : "")}
+        rotulo="Receber código para aceitar"
+        aoEntrar={async () => {
+          await api.aceitarConvitePeloLink(token);
+          await aoAceitar();
+        }}
+      />
+      {!convite.temConta && (
+        <p className="miudo" style={{ textAlign: "center" }}>
+          Ao criar a conta você concorda com a <Link to="/privacidade">política de privacidade</Link>.
+        </p>
+      )}
+    </>
   );
 }

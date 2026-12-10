@@ -1,6 +1,5 @@
 import { enviaEmail, modelo } from "./email";
 import type { Env } from "./env";
-import { hashSenha } from "./senha";
 
 /* Contas de paciente e medico, codigo do medico, convites e vinculos.
    Todo SQL destas tabelas fica aqui. "eu" e sempre o id do usuario da
@@ -13,6 +12,8 @@ import { hashSenha } from "./senha";
 const DIA = 24 * 60 * 60 * 1000;
 const VALIDADE_CONVITE = 14 * DIA;
 const MAX_NOME = 120;
+const LIMITE_CONVITES_DIA = 30;
+const ESPERA_REENVIO = 5 * 60 * 1000; // 5 minutos
 const MAX_EMAIL = 254;
 
 /* sem 0/O, 1/I/L: o codigo e ditado por telefone e digitado no celular */
@@ -51,7 +52,7 @@ export type Eu = { id: string; nome: string; email: string; papel: "paciente" | 
 type Sessao = { id: string; name: string; email: string; emailVerified: boolean; papel?: string };
 
 export class ErroConta extends Error {
-  constructor(public codigo: string, public status: 400 | 403 | 404 | 409 = 400) {
+  constructor(public codigo: string, public status: 400 | 403 | 404 | 409 | 429 = 400) {
     super(codigo);
   }
 }
@@ -210,12 +211,21 @@ export function contas(env: Env, origem: string) {
       const token = tokenNovo();
       const hash = await sha256(token);
       const agora = Date.now();
+      /* no maximo 30 convites por medico por dia (protege o nosso dominio de
+         virar canal de spam) */
+      const hoje = await db
+        .prepare("SELECT COUNT(*) AS n FROM convite WHERE medico_id = ? AND criado_em > ?")
+        .bind(eu.id, agora - 24 * 60 * 60 * 1000)
+        .first<{ n: number }>();
+      if ((hoje?.n ?? 0) >= LIMITE_CONVITES_DIA) throw new ErroConta("limite-de-convites", 429);
       /* convite pendente deste medico para este e-mail? troca o token
          (o link antigo deixa de valer) em vez de criar outro */
       const pendente = await db
-        .prepare("SELECT id FROM convite WHERE medico_id = ? AND email = ? AND usado_em IS NULL")
+        .prepare("SELECT id, criado_em FROM convite WHERE medico_id = ? AND email = ? AND usado_em IS NULL")
         .bind(eu.id, email)
-        .first<{ id: string }>();
+        .first<{ id: string; criado_em: number }>();
+      /* acabou de mandar? nao manda de novo (mesma resposta) */
+      if (pendente && agora - pendente.criado_em < ESPERA_REENVIO) return { situacao: "convite-enviado" as const };
       if (pendente) {
         await db
           .prepare("UPDATE convite SET token_hash = ?, nome = ?, criado_em = ?, expira = ? WHERE id = ?")
@@ -260,62 +270,17 @@ export function contas(env: Env, origem: string) {
       const c = await conviteValido(token);
       if (normalizaEmail(eu.email) !== c.email) throw new ErroConta("convite-de-outro-email", 403);
       if (eu.papel !== "paciente") throw new ErroConta("so-para-paciente", 403);
-      const r = await db.prepare("UPDATE convite SET usado_em = ? WHERE id = ? AND usado_em IS NULL").bind(Date.now(), c.id).run();
-      if (!r.meta.changes) throw new ErroConta("convite-usado", 409);
-      await db
-        .prepare("INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em) VALUES (?, ?, 'convite', ?) ON CONFLICT DO NOTHING")
-        .bind(c.medico_id, eu.id, Date.now())
-        .run();
-      /* abrir o link do e-mail confirma o e-mail */
-      await db.prepare('UPDATE "user" SET "emailVerified" = 1 WHERE id = ?').bind(eu.id).run();
-    },
-
-    /* criar a conta pelo link: o e-mail ja esta provado (o link chegou nele) */
-    async criaContaPeloLink(token: string, nome: string, senha: string) {
-      nome = nome.trim();
-      if (!nome) throw new ErroConta("nome-obrigatorio");
-      if (nome.length > MAX_NOME) throw new ErroConta("nome-longo");
-      if (senha.length < 8) throw new ErroConta("senha-curta");
-      if (senha.length > 128) throw new ErroConta("senha-longa");
-      const c = await conviteValido(token);
-      const id = idNovo();
-      const agora = new Date().toISOString();
-      const hash = await hashSenha(senha);
-      /* Tudo ou nada (o batch do D1 e uma transacao). A conta so e criada
-         se ESTE pedido marcou o convite como usado (changes() = 1 logo
-         depois do UPDATE): dois toques ao mesmo tempo nao criam duas
-         contas. Se o e-mail ja tem conta, o UNIQUE desfaz tudo. */
-      try {
-        await db.batch([
-          db
-            .prepare("UPDATE convite SET usado_em = ? WHERE id = ? AND usado_em IS NULL")
-            .bind(Date.now(), c.id),
-          db
-            .prepare(
-              `INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt", papel)
-               SELECT ?, ?, ?, 1, ?, ?, 'paciente' WHERE changes() = 1`,
-            )
-            .bind(id, nome, c.email, agora, agora),
-          db
-            .prepare(
-              `INSERT INTO account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
-               SELECT ?, ?, 'credential', ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM "user" WHERE id = ?)`,
-            )
-            .bind(idNovo(), id, id, hash, agora, agora, id),
-          db
-            .prepare(
-              `INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em)
-               SELECT ?, ?, 'convite', ? WHERE EXISTS (SELECT 1 FROM "user" WHERE id = ?)`,
-            )
-            .bind(c.medico_id, id, Date.now(), id),
-        ]);
-      } catch (e) {
-        if (String(e).includes("UNIQUE")) throw new ErroConta("email-ja-tem-conta", 409);
-        throw e;
-      }
-      const criado = await db.prepare('SELECT 1 AS ok FROM "user" WHERE id = ?').bind(id).first();
-      if (!criado) throw new ErroConta("convite-usado", 409);
-      return { email: c.email };
+      /* tudo ou nada: marca o convite usado e cria o vinculo juntos */
+      const [r] = await db.batch([
+        db.prepare("UPDATE convite SET usado_em = ? WHERE id = ? AND usado_em IS NULL").bind(Date.now(), c.id),
+        db
+          .prepare(
+            `INSERT INTO vinculo (medico_id, paciente_id, origem, criado_em)
+             SELECT ?, ?, 'convite', ? WHERE changes() = 1 ON CONFLICT DO NOTHING`,
+          )
+          .bind(c.medico_id, eu.id, Date.now()),
+      ]);
+      if (!r?.meta.changes) throw new ErroConta("convite-usado", 409);
     },
   };
 }

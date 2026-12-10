@@ -6,7 +6,8 @@ import type { Env } from "../src/env";
 
 /* Contas de paciente e medico e o vinculo entre eles.
    Regras que estes testes protegem:
-   - so entra quem confirmou o e-mail;
+   - sem senha: entra quem recebe o codigo no e-mail;
+   - a tela de entrar nao cria conta;
    - o papel (paciente / medico) nao muda depois de criado;
    - o vinculo so nasce de um gesto do PACIENTE (codigo, aceite, link);
    - o medico nunca ve o link do convite nem descobre quem tem conta;
@@ -57,28 +58,62 @@ function linkDoEmail(para: string): string {
   return e.texto.match(/: (https:\/\/\S+)/)![1]!;
 }
 const tokenDoConvite = (para: string) => linkDoEmail(para).split("#")[1]!;
-const abreLink = (para: string) => bruto(linkDoEmail(para).slice(BASE.length));
 
-/* cria a conta e confirma o e-mail pelo link (como a pessoa faria) */
-async function cria(papel: "medico" | "paciente", nome: string = papel, email = unico(papel)) {
-  const r = await chama("/api/auth/sign-up/email", { method: "POST", body: { email, password: "senha-segura-1", name: nome, papel } });
+/* pede o codigo e le no e-mail */
+async function pedeCodigo(email: string): Promise<string> {
+  const r = await chama("/api/auth/email-otp/send-verification-otp", { method: "POST", body: { email, type: "sign-in" } });
   expect(r.status).toBe(200);
-  const cookie = cookieDe(await abreLink(email));
-  expect(cookie).toContain("session_token");
-  const eu = await chama("/api/eu", { cookie });
-  return { cookie, email, id: eu.json.id as string };
+  const e = [...CAIXA_DE_TESTE].reverse().find((x) => x.para === email.toLowerCase());
+  return e!.texto.match(/código do MYBODY: (\d{6})/)![1]!;
 }
-const entra = (email: string, password: string) =>
-  chama("/api/auth/sign-in/email", { method: "POST", body: { email, password } });
+/* entrar (ou criar conta, mandando nome e papel) com o codigo */
+const comCodigo = (email: string, otp: string, extra: Record<string, unknown> = {}) =>
+  chama("/api/auth/sign-in/email-otp", { method: "POST", body: { email, otp, ...extra } });
+const entra = async (email: string) => comCodigo(email, await pedeCodigo(email));
+
+async function cria(papel: "medico" | "paciente", nome: string = papel, email = unico(papel)) {
+  const r = await comCodigo(email, await pedeCodigo(email), { name: nome, papel });
+  expect(r.status).toBe(200);
+  expect(r.cookie).toContain("session_token");
+  return { cookie: r.cookie, email, id: r.json.user.id as string };
+}
 const codigoDe = async (m: { cookie: string }) => (await chama("/api/eu", { cookie: m.cookie })).json.codigo as string;
 
 describe("criar conta", () => {
-  it("so entra depois de confirmar o e-mail", async () => {
-    const email = unico("confirma");
-    await chama("/api/auth/sign-up/email", { method: "POST", body: { email, password: "senha-segura-1", name: "Lia", papel: "paciente" } });
-    expect((await entra(email, "senha-segura-1")).status).toBe(403);
-    await abreLink(email);
-    expect((await entra(email, "senha-segura-1")).status).toBe(200);
+  it("o codigo do e-mail cria a conta e depois entra nela; codigo errado nao", async () => {
+    const email = unico("codigo");
+    const otp = await pedeCodigo(email);
+    expect((await comCodigo(email, otp === "000000" ? "111111" : "000000", { name: "Lia" })).status).not.toBe(200);
+    const r = await comCodigo(email, otp, { name: "Lia", papel: "paciente" });
+    expect(r.status).toBe(200);
+    expect((await chama("/api/eu", { cookie: r.cookie })).json).toMatchObject({ nome: "Lia", papel: "paciente" });
+    /* o mesmo codigo nao serve duas vezes */
+    expect((await comCodigo(email, otp)).status).not.toBe(200);
+    /* entrar de novo, sem nome: entra na mesma conta */
+    const de_novo = await entra(email);
+    expect(de_novo.status).toBe(200);
+    expect(de_novo.json.user.id).toBe(r.json.user.id);
+  });
+
+  it("tres codigos errados: aquele codigo deixa de valer", async () => {
+    const email = unico("tentativas");
+    const otp = await pedeCodigo(email);
+    const errado = otp === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 3; i++) await comCodigo(email, errado, { name: "x" });
+    expect((await comCodigo(email, otp, { name: "x" })).status).not.toBe(200);
+  });
+
+  it("a tela de entrar (sem nome) nao cria conta", async () => {
+    const email = unico("sem-conta");
+    const r = await entra(email);
+    expect(r.status).toBe(400);
+    expect(r.json.message).toBe("SEM_CONTA");
+    expect(await (env as unknown as Env).DB.prepare('SELECT 1 FROM "user" WHERE email = ?').bind(email).first()).toBeNull();
+  });
+
+  it("nao existe mais entrar com senha", async () => {
+    const r = await chama("/api/auth/sign-up/email", { method: "POST", body: { email: unico("senha"), password: "senha-segura-1", name: "x" } });
+    expect(r.status).not.toBe(200);
   });
 
   it("medico ganha um codigo curto e estavel", async () => {
@@ -91,32 +126,17 @@ describe("criar conta", () => {
 
   it("paciente e o padrao, papel inventado e recusado, e o papel nao muda depois", async () => {
     const email = unico("sem-papel");
-    await chama("/api/auth/sign-up/email", { method: "POST", body: { email, password: "senha-segura-1", name: "x" } });
-    const cookie = cookieDe(await abreLink(email));
+    const { cookie } = await comCodigo(email, await pedeCodigo(email), { name: "x" });
     expect((await chama("/api/eu", { cookie })).json.papel).toBe("paciente");
 
-    const ruim = await chama("/api/auth/sign-up/email", {
-      method: "POST",
-      body: { email: unico("admin"), password: "senha-segura-1", name: "x", papel: "admin" },
-    });
+    const admin = unico("admin");
+    const ruim = await comCodigo(admin, await pedeCodigo(admin), { name: "x", papel: "admin" });
     expect(ruim.status).toBe(400);
 
     await chama("/api/auth/update-user", { method: "POST", cookie, body: { papel: "medico" } });
     expect((await chama("/api/eu", { cookie })).json.papel).toBe("paciente");
   });
 
-  it("esqueci a senha: o link do e-mail troca a senha uma vez", async () => {
-    const p = await cria("paciente");
-    await chama("/api/auth/request-password-reset", { method: "POST", body: { email: p.email, redirectTo: "/nova-senha" } });
-    const abre = await abreLink(p.email);
-    const token = new URL(abre.headers.get("location")!, BASE).searchParams.get("token")!;
-    expect(token).toBeTruthy();
-    const troca = await chama("/api/auth/reset-password", { method: "POST", body: { token, newPassword: "senha-nova-123" } });
-    expect(troca.status).toBe(200);
-    expect((await entra(p.email, "senha-segura-1")).status).toBe(401);
-    expect((await entra(p.email, "senha-nova-123")).status).toBe(200);
-    expect((await chama("/api/auth/reset-password", { method: "POST", body: { token, newPassword: "outra-senha-99" } })).status).toBe(400);
-  });
 });
 
 describe("paciente se vincula pelo codigo do medico", () => {
@@ -148,7 +168,7 @@ describe("paciente se vincula pelo codigo do medico", () => {
 });
 
 describe("medico convida o paciente pelo e-mail", () => {
-  it("e-mail sem conta: o paciente cria a conta pelo link e ja fica vinculado", async () => {
+  it("e-mail sem conta: o paciente abre o link, cria a conta com o codigo e aceita", async () => {
     const m = await cria("medico", "Dra. Eva");
     const email = unico("novo");
     const r = await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Davi", email: email.toUpperCase() } });
@@ -169,14 +189,11 @@ describe("medico convida o paciente pelo e-mail", () => {
       email,
       temConta: false,
     });
-    expect((await chama("/api/convites/criar-conta", { method: "POST", body: { token, nome: "Davi", senha: "curta" } })).status).toBe(400);
-    expect((await chama("/api/convites/criar-conta", { method: "POST", body: { token, nome: "Davi", senha: "senha-do-davi-1" } })).status).toBe(200);
+    const davi = await cria("paciente", "Davi", email);
+    expect((await chama("/api/convites/aceitar", { method: "POST", cookie: davi.cookie, body: { token } })).status).toBe(200);
     /* link usado nao serve de novo */
-    expect((await chama("/api/convites/criar-conta", { method: "POST", body: { token, nome: "X", senha: "outra-senha-99" } })).status).toBe(409);
-
-    const login = await entra(email, "senha-do-davi-1");
-    expect(login.status).toBe(200);
-    expect((await chama("/api/eu", { cookie: login.cookie })).json).toMatchObject({ papel: "paciente", nome: "Davi" });
+    expect((await chama("/api/convites/aceitar", { method: "POST", cookie: davi.cookie, body: { token } })).status).toBe(409);
+    const login = { cookie: davi.cookie };
     expect((await chama("/api/meus-medicos", { cookie: login.cookie })).json.medicos).toMatchObject([{ nome: "Dra. Eva" }]);
     const depois = (await chama("/api/meus-pacientes", { cookie: m.cookie })).json;
     expect(depois.pacientes).toMatchObject([{ nome: "Davi" }]);
@@ -207,8 +224,6 @@ describe("medico convida o paciente pelo e-mail", () => {
     const token = tokenDoConvite(p.email);
 
     expect((await chama("/api/convites/ler", { method: "POST", body: { token } })).json.temConta).toBe(true);
-    /* quem tem conta nao cria outra por cima */
-    expect((await chama("/api/convites/criar-conta", { method: "POST", body: { token, nome: "x", senha: "senha-segura-9" } })).status).toBe(409);
 
     expect((await chama("/api/convites/aceitar", { method: "POST", body: { token } })).status).toBe(401);
     expect((await chama("/api/convites/aceitar", { method: "POST", cookie: outro.cookie, body: { token } })).status).toBe(403);
@@ -232,7 +247,13 @@ describe("medico convida o paciente pelo e-mail", () => {
     await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Fia", email } });
     const t1 = tokenDoConvite(email);
     const id = (await chama("/api/meus-pacientes", { cookie: m.cookie })).json.convites[0].id;
-    expect((await chama(`/api/convites-enviados/${id}/reenviar`, { method: "POST", cookie: m.cookie })).json).toEqual({ situacao: "convite-enviado" });
+    const reenvia = () => chama(`/api/convites-enviados/${id}/reenviar`, { method: "POST", cookie: m.cookie });
+    /* logo em seguida: mesma resposta, mas nao manda outro e-mail */
+    expect((await reenvia()).json).toEqual({ situacao: "convite-enviado" });
+    expect(tokenDoConvite(email)).toBe(t1);
+    /* 10 minutos depois: manda, com link novo */
+    await (env as unknown as Env).DB.prepare("UPDATE convite SET criado_em = criado_em - 600000 WHERE id = ?").bind(id).run();
+    expect((await reenvia()).json).toEqual({ situacao: "convite-enviado" });
     const t2 = tokenDoConvite(email);
     expect(t2).not.toBe(t1);
     expect((await chama("/api/convites/ler", { method: "POST", body: { token: t1 } })).status).toBe(404);
@@ -241,23 +262,32 @@ describe("medico convida o paciente pelo e-mail", () => {
     expect((await chama("/api/convites/ler", { method: "POST", body: {} })).status).toBe(404);
   });
 
-  it("dois toques no mesmo link ao mesmo tempo criam uma conta so", async () => {
+  it("no maximo 30 convites por medico por dia", async () => {
     const m = await cria("medico");
-    const email = unico("corrida");
-    await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Gui", email } });
-    const token = tokenDoConvite(email);
-    const [a, b] = await Promise.all(
-      ["senha-primeira-1", "senha-segunda-2"].map((senha) =>
-        chama("/api/convites/criar-conta", { method: "POST", body: { token, nome: "Gui", senha } }),
-      ),
-    );
-    expect([a!.status, b!.status].sort()).toEqual([200, 409]);
-    const { results } = await (env as unknown as Env).DB.prepare(
-      `SELECT a.id FROM account a JOIN "user" u ON u.id = a."userId" WHERE u.email = ?`,
-    )
-      .bind(email)
-      .all();
-    expect(results).toHaveLength(1);
+    const agora = Date.now();
+    const db = (env as unknown as Env).DB;
+    for (let i = 0; i < 30; i++)
+      await db
+        .prepare("INSERT INTO convite (id, medico_id, email, nome, token_hash, criado_em, expira) VALUES (?, ?, ?, 'x', ?, ?, ?)")
+        .bind(`lote-${m.id}-${i}`, m.id, `lote${i}@teste.dev`, `h-${m.id}-${i}`, agora, agora + 1e9)
+        .run();
+    const r = await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "Um a mais", email: unico("mais") } });
+    expect(r.status).toBe(429);
+  });
+
+  it("um medico nao manda mais de 5 convites por minuto", async () => {
+    const m = await cria("medico");
+    const r: number[] = [];
+    for (let i = 0; i < 7; i++) r.push((await chama("/api/meus-pacientes", { method: "POST", cookie: m.cookie, body: { nome: "x", email: unico("rajada") } })).status);
+    expect(r.slice(0, 5).every((s) => s === 200)).toBe(true);
+    expect(r).toContain(429);
+  });
+
+  it("o nome nao vira texto gigante nem quebra linha depois de criado", async () => {
+    const m = await cria("medico", "Dr. Ok");
+    expect((await chama("/api/auth/update-user", { method: "POST", cookie: m.cookie, body: { name: "x".repeat(200) } })).status).toBe(400);
+    expect((await chama("/api/auth/update-user", { method: "POST", cookie: m.cookie, body: { name: "Dr. Ok\nBanco X" } })).status).toBe(400);
+    expect((await chama("/api/eu", { cookie: m.cookie })).json.nome).toBe("Dr. Ok");
   });
 
   it("campos grandes demais e e-mail torto sao recusados", async () => {
@@ -331,6 +361,15 @@ describe("protecoes gerais", () => {
 
   it("rota de API que nao existe da 404, nao a pagina do app", async () => {
     expect((await chama("/api/dados/pacientes")).status).toBe(404);
+  });
+
+  it("codigo de entrada: no maximo 5 por minuto para o mesmo e-mail", async () => {
+    const email = unico("muitos-codigos");
+    const r: number[] = [];
+    for (let i = 0; i < 7; i++)
+      r.push((await chama("/api/auth/email-otp/send-verification-otp", { method: "POST", body: { email, type: "sign-in" } })).status);
+    expect(r.slice(0, 5).every((s) => s === 200)).toBe(true);
+    expect(r).toContain(429);
   });
 
   it("muitas tentativas do mesmo IP param no limite", async () => {

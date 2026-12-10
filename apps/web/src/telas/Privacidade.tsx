@@ -9,14 +9,14 @@ export function Privacidade() {
       <h1>Privacidade</h1>
 
       <h2>O que guardamos</h2>
-      <p>Nome, e-mail e senha (guardada de forma que nem nós conseguimos ler). Para pacientes, também os dados de saúde registrados no app: os que você envia e os que os seus médicos registram, como exames, remédios e consultas.</p>
+      <p>Nome e e-mail. Não há senha: você entra com um código que chega no seu e-mail. Para pacientes, também os dados de saúde registrados no app: os que você envia e os que os seus médicos registram, como exames, remédios e consultas.</p>
 
       <h2>Quem vê</h2>
       <p>Você, e os médicos que você autorizou: digitando o código deles ou aceitando o convite deles. Você pode remover um médico a qualquer momento, e ele deixa de ver seus dados.</p>
 
       <h2>Onde fica</h2>
       <p>Nos servidores da Cloudflare, fora do Brasil (Estados Unidos), com conexão sempre criptografada.</p>
-      <p>Os e-mails do app (confirmação, troca de senha e convites) são enviados pelo Resend, também fora do Brasil. Ele recebe só o nome, o e-mail e o link, nunca dados de saúde.</p>
+      <p>Os e-mails do app (código de entrada e convites de médicos) são enviados pelo Resend, também fora do Brasil. Ele recebe o seu e-mail, o código ou o link e, no convite, o seu nome e o nome do médico que convidou. Nenhum dado de saúde registrado no app passa por ele.</p>
 
       <h2>Seus direitos</h2>
       <p>Você pode pedir uma cópia dos seus dados, correção ou exclusão da conta a qualquer momento, falando com o seu médico ou com o responsável pelo MYBODY.</p>

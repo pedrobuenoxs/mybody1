@@ -8,7 +8,6 @@ import { CriarConta } from "./telas/CriarConta";
 import { Entrar } from "./telas/Entrar";
 import { Inicio } from "./telas/Inicio";
 import { Privacidade } from "./telas/Privacidade";
-import { EsqueciSenha, NovaSenha } from "./telas/Senha";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -19,8 +18,6 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/criar-conta" element={<CriarConta />} />
           <Route path="/convite" element={<Convite />} />
-          <Route path="/esqueci-senha" element={<EsqueciSenha />} />
-          <Route path="/nova-senha" element={<NovaSenha />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

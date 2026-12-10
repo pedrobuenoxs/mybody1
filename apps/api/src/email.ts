@@ -1,7 +1,7 @@
 import type { Env } from "./env";
 
 /* Envio de e-mail pelo Resend (https://resend.com).
-   So passam por ele: nome, e-mail e o link. Nunca dado de saude.
+   So passam por ele: nome, e-mail, o codigo de entrada e o link do convite. Nunca dado de saude.
 
    Sem RESEND_API_KEY (testes e desenvolvimento local), o e-mail nao sai:
    fica guardado em CAIXA_DE_TESTE, para os testes lerem o link. Em
@@ -38,7 +38,23 @@ function esc(t: string): string {
   return t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-/* Um modelo so, simples, para todos os e-mails do app. */
+/* E-mail do codigo de entrada: o codigo grande, sem botao. */
+export function modeloCodigo(codigo: string): Pick<Email, "texto" | "html"> {
+  const texto = `Seu código do MYBODY: ${codigo}\n\nDigite no app para entrar. Vale por 10 minutos.\n\nSe não foi você, pode ignorar.\n\nMYBODY`;
+  const html = `<!doctype html><html><body style="margin:0;background:#eef1f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16242c">
+<div style="max-width:460px;margin:0 auto;padding:32px 22px">
+<div style="font-size:20px;font-weight:800">MY<span style="color:#e10600">BODY</span></div>
+<div style="background:#fff;border-radius:18px;padding:24px;margin-top:20px;text-align:center">
+<p style="font-size:15px;color:#62727a;margin:0 0 14px">Seu código para entrar</p>
+<div style="font-size:38px;font-weight:800;letter-spacing:8px">${esc(codigo)}</div>
+<p style="font-size:13px;color:#62727a;margin:14px 0 0">Vale por 10 minutos.</p>
+</div>
+<p style="font-size:12px;color:#9aa6ac;margin-top:18px">Se não foi você, pode ignorar.</p>
+</div></body></html>`;
+  return { texto, html };
+}
+
+/* Modelo com botao (convite do medico). */
 export function modelo(titulo: string, paragrafo: string, botao: string, link: string): Pick<Email, "texto" | "html"> {
   const texto = `${titulo}\n\n${paragrafo}\n\n${botao}: ${link}\n\nSe você não esperava este e-mail, pode ignorar.\n\nMYBODY`;
   const html = `<!doctype html><html><body style="margin:0;background:#eef1f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16242c">

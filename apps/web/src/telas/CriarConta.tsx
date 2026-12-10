@@ -1,76 +1,22 @@
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import { api, mensagem, type Papel } from "../api";
-import { Aviso, Marca, useMedicoDoCodigo } from "../componentes";
+import { type Papel } from "../api";
+import { CodigoPorEmail } from "../CodigoPorEmail";
+import { Marca, useMedicoDoCodigo } from "../componentes";
 import { useSessao } from "../sessao";
 
 export function CriarConta() {
-  const { eu } = useSessao();
+  const { eu, recarregar } = useSessao();
   const [q] = useSearchParams();
   const [papel, setPapel] = useState<Papel>(q.get("como") === "medico" ? "medico" : "paciente");
   const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
-  const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState((q.get("medico") ?? "").toUpperCase());
-  const [erro, setErro] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [enviadoPara, setEnviadoPara] = useState("");
-  const [reenviado, setReenviado] = useState(false);
   const medico = useMedicoDoCodigo(codigo);
+  /* depois de entrar, o codigo do medico segue para a tela inicial, onde o
+     paciente confirma que quer compartilhar */
+  const [destino, setDestino] = useState("/");
 
-  if (eu) return <Navigate to="/" replace />;
-
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    setErro("");
-    if (senha.length < 8) return setErro("A senha precisa ter pelo menos 8 caracteres.");
-    if (papel === "paciente" && codigo.trim() && medico.achou === false)
-      return setErro("Não achei médico com esse código. Confira, ou deixe em branco e adicione depois.");
-    setOcupado(true);
-    try {
-      /* o codigo do medico segue no link de confirmacao; la o paciente
-         confirma que quer compartilhar com aquele medico */
-      const voltaPara = papel === "paciente" && medico.achou ? `/?medico=${encodeURIComponent(codigo.trim())}` : "/";
-      await api.criarConta({ nome: nome.trim(), email: email.trim(), senha, papel, voltaPara });
-      setEnviadoPara(email.trim());
-    } catch (x) {
-      setErro(mensagem(x));
-    } finally {
-      setOcupado(false);
-    }
-  }
-
-  if (enviadoPara)
-    return (
-      <main className="pagina">
-        <Marca />
-        <h1>Confira seu e-mail</h1>
-        <p className="sub">
-          Enviamos um link para <b>{enviadoPara}</b>. Toque nele para confirmar o e-mail e entrar.
-        </p>
-        <p className="miudo">Não chegou? Veja a caixa de spam ou promoções.</p>
-        {reenviado ? (
-          <Aviso tipo="info">Enviamos de novo.</Aviso>
-        ) : (
-          <button
-            type="button"
-            className="botao claro"
-            onClick={() =>
-              api
-                .reenviarConfirmacao(enviadoPara)
-                .then(() => setReenviado(true))
-                .catch((x) => setErro(mensagem(x)))
-            }
-          >
-            Mandar de novo
-          </button>
-        )}
-        <Aviso>{erro}</Aviso>
-        <Link className="link" to="/entrar">
-          Já confirmei — entrar
-        </Link>
-      </main>
-    );
+  if (eu) return <Navigate to={destino} replace />;
 
   return (
     <main className="pagina">
@@ -88,18 +34,10 @@ export function CriarConta() {
         </button>
       </div>
 
-      <form onSubmit={enviar}>
+      <form onSubmit={(e) => e.preventDefault()}>
         <label>
           {papel === "medico" ? "Nome (como os pacientes vão ver, ex.: Dra. Ana Lima)" : "Nome"}
           <input autoComplete="name" required maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
-        </label>
-        <label>
-          E-mail
-          <input type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label>
-          Senha (pelo menos 8 caracteres)
-          <input type="password" autoComplete="new-password" required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} />
         </label>
         {papel === "paciente" && (
           <label>
@@ -116,11 +54,22 @@ export function CriarConta() {
             {medico.achou === false && <span style={{ color: "var(--err)" }}>Código não encontrado</span>}
           </label>
         )}
-        <Aviso>{erro}</Aviso>
-        <button className="botao" disabled={ocupado}>
-          {ocupado ? "Criando…" : "Criar conta"}
-        </button>
       </form>
+
+      <CodigoPorEmail
+        novaConta={{ nome, papel }}
+        antes={() => {
+          if (!nome.trim()) return "Digite seu nome.";
+          if (papel === "paciente" && codigo.trim() && medico.achou === false)
+            return "Não achei médico com esse código. Confira, ou deixe em branco e adicione depois.";
+          return "";
+        }}
+        aoEntrar={async () => {
+          if (papel === "paciente" && medico.achou) setDestino(`/?medico=${encodeURIComponent(codigo.trim())}`);
+          await recarregar();
+        }}
+      />
+
       <Link className="link" to="/entrar">
         Já tenho conta — entrar
       </Link>

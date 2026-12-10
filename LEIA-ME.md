@@ -22,16 +22,16 @@ avatar e a ficha clínica estão sendo trazidos do app antigo para o novo.
 - **Paciente:** cria a conta escolhendo **Sou paciente** e digita o código
   do médico. O app mostra o nome do médico para ele conferir.
 - **Ou o médico convida o paciente** pelo e-mail. O convite chega no
-  e-mail do paciente; ele abre, cria a senha (ou entra, se já tem conta) e
-  aceita. Só depois do aceite o paciente aparece na lista do médico.
-- Toda conta nova confirma o e-mail antes de entrar (chega um link).
+  e-mail do paciente; ele abre, entra com o código e aceita. Só depois do
+  aceite o paciente aparece na lista do médico.
+- **Não existe senha.** Para entrar, digite o e-mail: chega um código de 6
+  números, que vale por 10 minutos.
 - O médico só vê os pacientes vinculados a ele. O paciente pode remover um
   médico quando quiser.
 
 ## Cuidados
 
-- **Esqueceu a senha?** Na tela de entrar, toque em "Esqueci minha senha": chega um link no e-mail.
-- **Os e-mails** saem pelo Resend (um serviço de envio). Ele recebe só o nome, o e-mail e o link, nunca dado de saúde.
+- **Os e-mails** saem pelo Resend (um serviço de envio), pela conta do Pedro. Ele recebe o e-mail, o código ou o link do convite e os nomes; nunca os dados de saúde do app.
 - **Onde ficam os dados:** nos servidores da Cloudflare, fora do Brasil
   (Estados Unidos). A página de privacidade do app diz isso.
 - No celular, use "Adicionar à tela inicial" para o app virar um ícone.

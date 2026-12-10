@@ -30,7 +30,7 @@ the restore from backup all work on the deployed URL.
 ## Phase 1b: patient and doctor accounts  `[x]`
 See `docs/PRODUCT.md`. Sign-up as patient or doctor, doctor code, doctor
 invites patient by email (Resend; the link is created only by the patient's
-accept), patient links by code, email confirmation, password reset, rate
+accept), patient links by code, passwordless login by emailed code, rate
 limits, React login screens. The legacy app is no longer served (2026-12-10):
 it lives in `legacy/` as the reference for porting, and its D1 tables were
 dropped (`0003_sem_prontuario_antigo.sql`).

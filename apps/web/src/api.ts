@@ -33,7 +33,10 @@ async function pede<T>(metodo: string, caminho: string, corpo?: unknown): Promis
     throw new ErroApi("sem-internet", 0);
   }
   const j = await r.json().catch(() => null);
-  if (!r.ok) throw new ErroApi(String(j?.erro ?? j?.code ?? j?.message ?? "falha"), r.status);
+  if (!r.ok) {
+    const candidatos = [j?.erro, j?.code, j?.message].filter(Boolean).map(String);
+    throw new ErroApi(candidatos.find((c) => c in MENSAGENS) ?? candidatos[0] ?? "falha", r.status);
+  }
   return j as T;
 }
 
@@ -41,13 +44,11 @@ const id = encodeURIComponent;
 
 export const api = {
   eu: () => pede<Eu>("GET", "/api/eu"),
-  entrar: (email: string, password: string) => pede("POST", "/api/auth/sign-in/email", { email, password }),
-  /* depois de confirmar o e-mail, o link leva para "voltaPara" ja logado */
-  criarConta: (d: { nome: string; email: string; senha: string; papel: Papel; voltaPara: string }) =>
-    pede("POST", "/api/auth/sign-up/email", { name: d.nome, email: d.email, password: d.senha, papel: d.papel, callbackURL: d.voltaPara }),
-  reenviarConfirmacao: (email: string) => pede("POST", "/api/auth/send-verification-email", { email, callbackURL: "/" }),
-  esqueciSenha: (email: string) => pede("POST", "/api/auth/request-password-reset", { email, redirectTo: "/nova-senha" }),
-  novaSenha: (token: string, senha: string) => pede("POST", "/api/auth/reset-password", { token, newPassword: senha }),
+  /* sem senha: o codigo chega no e-mail */
+  pedirCodigo: (email: string) => pede("POST", "/api/auth/email-otp/send-verification-otp", { email, type: "sign-in" }),
+  /* com nome e papel, cria a conta se o e-mail ainda nao tem; sem, so entra */
+  entrarComCodigo: (email: string, otp: string, novaConta?: { nome: string; papel: Papel }) =>
+    pede("POST", "/api/auth/sign-in/email-otp", { email, otp, ...(novaConta ? { name: novaConta.nome, papel: novaConta.papel } : {}) }),
   sair: () => pede("POST", "/api/auth/sign-out", {}),
 
   medicoPorCodigo: (codigo: string) => pede<{ nome: string }>("GET", `/api/medicos/${id(codigo)}`),
@@ -55,8 +56,6 @@ export const api = {
   /* link do convite: o token vai no corpo, nunca na URL */
   lerConvite: (token: string) => pede<ConviteLido>("POST", "/api/convites/ler", { token }),
   aceitarConvitePeloLink: (token: string) => pede("POST", "/api/convites/aceitar", { token }),
-  criarContaPeloConvite: (token: string, nome: string, senha: string) =>
-    pede<{ email: string }>("POST", "/api/convites/criar-conta", { token, nome, senha }),
 
   /* paciente */
   meusMedicos: () => pede<MeusMedicos>("GET", "/api/meus-medicos"),
@@ -76,26 +75,20 @@ export const api = {
 const MENSAGENS: Record<string, string> = {
   "sem-internet": "Sem conexão com a internet.",
   "muitas-tentativas": "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
-  INVALID_EMAIL_OR_PASSWORD: "E-mail ou senha incorretos.",
-  EMAIL_NOT_VERIFIED: "Confirme seu e-mail antes de entrar: abra o link que enviamos.",
-  USER_ALREADY_EXISTS: "Já existe uma conta com esse e-mail. Tente entrar.",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Já existe uma conta com esse e-mail. Tente entrar.",
-  PASSWORD_TOO_SHORT: "A senha precisa ter pelo menos 8 caracteres.",
-  PASSWORD_TOO_LONG: "Senha longa demais.",
+  SEM_CONTA: "Não há conta com esse e-mail.",
+  INVALID_OTP: "Código errado. Confira no e-mail.",
+  OTP_EXPIRED: "Esse código expirou. Peça outro.",
+  TOO_MANY_ATTEMPTS: "Muitas tentativas com esse código. Peça outro.",
   INVALID_EMAIL: "Esse e-mail não parece válido.",
-  INVALID_TOKEN: "Este link não vale mais. Peça um novo.",
-  TOKEN_EXPIRED: "Este link expirou. Peça um novo.",
+  NOME_INVALIDO: "Nome longo demais.",
   "email-invalido": "Esse e-mail não parece válido.",
   "nome-obrigatorio": "Digite o nome.",
   "nome-longo": "Nome longo demais.",
-  "senha-curta": "A senha precisa ter pelo menos 8 caracteres.",
-  "senha-longa": "Senha longa demais.",
   "codigo-nao-encontrado": "Não achei médico com esse código. Confira com o seu médico.",
   "convite-invalido": "Este convite não vale mais. Peça um novo ao seu médico.",
   "convite-usado": "Este convite já foi usado. É só entrar com seu e-mail e senha.",
   "convite-expirado": "Este convite expirou. Peça um novo ao seu médico.",
   "convite-de-outro-email": "Este convite é para outro e-mail. Saia desta conta e entre com o e-mail do convite.",
-  "email-ja-tem-conta": "Esse e-mail já tem conta. Entre com ela para aceitar o convite.",
   "email-nao-confirmado": "Confirme seu e-mail antes de aceitar.",
   "so-para-paciente": "Isso é só para contas de paciente.",
   "so-para-medico": "Isso é só para contas de médico.",
@@ -108,4 +101,3 @@ export function mensagem(e: unknown): string {
   }
   return "Não consegui completar. Tente de novo em instantes.";
 }
-export const mensagemDoCodigo = (codigo: string) => MENSAGENS[codigo] ?? "Este link não vale mais. Peça um novo.";

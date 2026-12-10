@@ -134,3 +134,5 @@ button { font-family: inherit; cursor: pointer; }
 .texto h2 { margin: 18px 0 8px; }
 
 a { color: var(--red); }
+
+.campo-codigo { font-size: 26px; letter-spacing: 10px; text-align: center; font-weight: 700; }

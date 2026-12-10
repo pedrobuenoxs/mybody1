@@ -17,7 +17,7 @@ developer: prefer the simplest thing that works, and few moving parts.
 
 | Area | State |
 |---|---|
-| Accounts | **live**: patient / doctor sign-up, doctor code, email confirmation and reset, doctor invites patient by email (Resend), the patient's accept creates the link (`apps/api/src/contas.ts`, `apps/web/src/telas/`) |
+| Accounts | **live**: patient / doctor sign-up, doctor code, passwordless login (6-digit code by email), doctor invites patient by email (Resend), the patient's accept creates the link (`apps/api/src/contas.ts`, `apps/web/src/telas/`) |
 | Patient clinical data | next: see `docs/MIGRATION-PLAN.md` |
 | Avatar | to port from `legacy/` to React Three Fiber |
 | Clinical calculations | to port from `legacy/index.html` to TS with parity tests |
@@ -60,8 +60,7 @@ apps/web/            Vite + React SPA (login, patient and doctor screens)
 apps/api/            Cloudflare Worker: Hono, Better Auth, D1
   src/index.ts       routes, session and role guards, HTTPS redirect
   src/contas.ts      accounts, doctor codes, links, invites (all their SQL)
-  src/email.ts       Resend; the only third party, gets name + email + link only
-  src/senha.ts       PBKDF2 password hashing (Workers CPU limit)
+  src/email.ts       Resend; the only third party: email, code / invite link, names
   migrations/        D1 migrations, never edit an applied one
   test/              vitest in the Workers runtime with a real local D1
 legacy/              original app + GLBs, NOT served, reference for porting

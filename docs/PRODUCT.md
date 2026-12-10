@@ -16,8 +16,8 @@ it to be **an app the patient uses, shared with their doctors**:
 
 ## Accounts and consent (built: Phase 1b)
 
-- Sign-up asks "Sou paciente" or "Sou médico", and the email must be
-  confirmed (link by email) before the first login. Doctor sign-up is open
+- No passwords: login is a 6-digit code sent by email. Sign-up asks
+  "Sou paciente" or "Sou médico" and the name, then the same code. Doctor sign-up is open
   to anyone: an **accepted risk** (decided 2026-12-10). A doctor account
   sees nothing until a patient links to it, so the harm is limited to
   someone posing as a doctor to a patient who trusts them.
@@ -26,14 +26,13 @@ it to be **an app the patient uses, shared with their doctors**:
   - the patient types the doctor's code (or opens the doctor's shared link,
     which pre-fills the code; the patient still confirms);
   - the doctor **invites by email**: the invite goes to the patient's
-    inbox, never to the doctor. The patient opens it and either creates an
-    account (the email is proven by the link) or logs in, then accepts.
+    inbox, never to the doctor. The patient opens it, gets a login code at
+    that same email (creating the account if needed), then accepts.
     A patient who already has an account also sees the invite inside the
     app and can accept or refuse there.
 - The doctor gets the same answer ("convite enviado") whether or not the
   email has an account: the app never tells a doctor who uses it.
 - Either side can remove the link at any time; the doctor then loses access.
-- Password reset by email (link valid 1 hour).
 
 ## Who can do what (target)
 

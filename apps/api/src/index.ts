@@ -35,9 +35,25 @@ const limita = async (c: C, next: Next) => {
   }
   await next();
 };
+/* Quem manda e-mail: no maximo 5 por minuto por destinatario (codigo de
+   entrada) ou por medico (convites). Segura spam usando o nosso dominio. */
+const limitaEmail = (chave: (c: C) => Promise<string>) => async (c: C, next: Next) => {
+  if (c.env.LIMITE_EMAIL) {
+    const { success } = await c.env.LIMITE_EMAIL.limit({ key: await chave(c) });
+    if (!success) return c.json({ erro: "muitas-tentativas" }, 429);
+  }
+  await next();
+};
+app.use(
+  "/api/auth/email-otp/*",
+  limitaEmail(async (c) => {
+    const b = (await c.req.raw.clone().json().catch(() => ({}))) as { email?: unknown };
+    return "codigo:" + String(b.email ?? "").trim().toLowerCase();
+  }),
+);
 app.use("/api/medicos/*", limita);
 app.use("/api/convites/*", limita);
-for (const p of ["sign-in/*", "sign-up/*", "request-password-reset", "reset-password", "send-verification-email"])
+for (const p of ["sign-in/*", "email-otp/*"])
   app.use(`/api/auth/${p}`, limita);
 
 app.get("/api/saude", (c) => c.json({ ok: true }));
@@ -56,10 +72,6 @@ app.get("/api/medicos/:codigo", async (c) => {
 app.post("/api/convites/ler", async (c) => {
   const b = await corpo<{ token: string }>(c);
   return c.json(await contas(c.env, origem(c)).leConvite(String(b.token ?? "")));
-});
-app.post("/api/convites/criar-conta", async (c) => {
-  const b = await corpo<{ token: string; nome: string; senha: string }>(c);
-  return c.json(await contas(c.env, origem(c)).criaContaPeloLink(String(b.token ?? ""), String(b.nome ?? ""), String(b.senha ?? "")));
 });
 
 /* ---------------- com login ---------------- */
@@ -91,7 +103,7 @@ app.post("/api/convites/aceitar", async (c) => {
 
 /* paciente */
 app.get("/api/meus-medicos", async (c) => c.json(await contas(c.env, origem(c)).meusMedicos(c.get("usuario"))));
-app.post("/api/meus-medicos", async (c) => {
+app.post("/api/meus-medicos", limita, async (c) => {
   const b = await corpo<{ codigo: string }>(c);
   const m = await contas(c.env, origem(c)).vinculaPorCodigo(c.get("usuario"), String(b.codigo ?? ""));
   return c.json({ nome: m.nome });
@@ -111,7 +123,8 @@ app.delete("/api/convites-recebidos/:id", async (c) => {
 
 /* medico */
 app.get("/api/meus-pacientes", async (c) => c.json(await contas(c.env, origem(c)).meusPacientes(c.get("usuario").id)));
-app.post("/api/meus-pacientes", async (c) => {
+const porMedico = limitaEmail(async (c) => "medico:" + c.get("usuario").id);
+app.post("/api/meus-pacientes", porMedico, async (c) => {
   const b = await corpo<{ nome: string; email: string }>(c);
   return c.json(await contas(c.env, origem(c)).convidaPaciente(c.get("usuario"), String(b.nome ?? ""), String(b.email ?? "")));
 });
@@ -119,7 +132,7 @@ app.delete("/api/meus-pacientes/:id", async (c) => {
   await contas(c.env, origem(c)).desvinculaPaciente(c.get("usuario").id, c.req.param("id") ?? "");
   return c.json({ ok: true });
 });
-app.post("/api/convites-enviados/:id/reenviar", async (c) => {
+app.post("/api/convites-enviados/:id/reenviar", porMedico, async (c) => {
   return c.json(await contas(c.env, origem(c)).reenviaConvite(c.get("usuario"), c.req.param("id") ?? ""));
 });
 app.delete("/api/convites-enviados/:id", async (c) => {

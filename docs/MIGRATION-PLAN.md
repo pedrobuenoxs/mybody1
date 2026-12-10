@@ -60,16 +60,17 @@ dropped (`0003_sem_prontuario_antigo.sql`).
 - [x] reference-value tests from the primary sources (CKD-EPI, MELD 3.0…)
 - [ ] 2b: `medidas` table, server-side longitudinal queries
 
-## Phase 3: React app  `[ ]`
+## Phase 3: React app  `[x]` (2026-12-11)
 Screen by screen, each behind a route, replacing the embedded legacy view:
-- [ ] login + patient list
-- [ ] profile, conditions/meds, history
-- [ ] system sheets using `packages/clinical`
+- [x] login + patient list
+- [x] profile, conditions/meds, history (Cadastro, Dados, Doenças e remédios, Exames)
+- [x] system sheets using `packages/clinical`
 - [x] avatar in React Three Fiber (load the same GLBs, same transforms);
       babies/children shown full size (the legacy shrank them by a bug)
-- [ ] wounds/pain with UV anchoring; photos to R2
-- [ ] cycle, mood (decide with the author whether these stay)
-- [ ] PWA/offline (service worker), then retire the embedded `/prontuario/`
+- [x] wounds/pain with UV anchoring (photos still in the D1 key: move to R2)
+- [x] cycle, mood (Diário; decide with the author whether these stay)
+- [x] retire the embedded `/prontuario/`, `ponte.js` and the build patches
+- [ ] PWA/offline (service worker)
 
 ## Phase 1.5: small but important  `[ ]`
 - [ ] import the doctor's existing Firebase data (one-off script: read his

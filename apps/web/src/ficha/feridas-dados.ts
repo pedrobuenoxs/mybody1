@@ -1,8 +1,8 @@
 /* Feridas e dor marcadas no corpo: os dados (porte de legacy/index.html,
    linhas 7054-7113 e 7202-7250, criaAchado 7448).
 
-   Chaves e formatos IGUAIS aos do app antigo, que continua lendo a mesma
-   ficha em /prontuario/:
+   Chaves e formatos IGUAIS aos do app antigo (os dados ja gravados
+   continuam valendo):
    - mybody_achados_v1 = {v:1, itens:[achado]}; achado = {id, tipo, titulo,
      etiologia, uv:[u,v], regiao, inicio, fechado, registros:[...]}.
    - mybody_fotos_v1 = {<id da foto>: "data:image/jpeg;base64,..."}; o

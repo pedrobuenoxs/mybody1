@@ -158,7 +158,7 @@ const MENSAGENS: Record<string, string> = {
   "grande-demais": "Dados grandes demais para salvar de uma vez.",
 };
 
-/* abre a ficha (o prontuario do app antigo, em /prontuario/) */
+/* abre a ficha do paciente */
 export function abrirFicha(pacienteId: string) {
   location.href = `/ficha/${encodeURIComponent(pacienteId)}`;
 }

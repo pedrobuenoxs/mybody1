@@ -4,6 +4,5 @@ dist/
 .dev.vars
 *.log
 .DS_Store
-apps/web/public/prontuario/
 apps/web/public/3d/
 .claude/worktrees/

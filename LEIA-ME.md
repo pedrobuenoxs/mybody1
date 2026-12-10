@@ -13,10 +13,9 @@ O MYBODY virou um app do paciente, compartilhado com os médicos dele:
 - Um paciente pode ter **mais de um médico**.
 
 Hoje já funcionam as **contas e o vínculo** entre paciente e médico, a
-**ficha** (o prontuário do app antigo, salvo no servidor), os **anexos de
-exame** (PDF ou foto, guardados no servidor) e o **avatar 3D** na tela do
-paciente. O resto da ficha clínica está sendo trazido aos poucos para o
-app novo.
+**ficha** inteira no app novo (avatar com os sistemas, exames com anexo,
+doenças e remédios, evolução, feridas e dor, diário), salva no servidor.
+Os cálculos clínicos são os mesmos do app antigo, conferidos por testes.
 
 ## Contas
 
@@ -25,8 +24,8 @@ app novo.
 - **Paciente:** cria a conta escolhendo **Sou paciente** e digita o código
   do médico. O app mostra o nome do médico para ele conferir.
 - **O médico abre a ficha só com o nome** ("Novo paciente"), sem e-mail e
-  sem conta do paciente, como uma ficha de papel. A ficha abre com o
-  avatar, os sistemas, exames, feridas: tudo do app antigo, agora salvo no
+  sem conta do paciente, como uma ficha de papel. A ficha tem o avatar,
+  os sistemas, exames, feridas: o que o app antigo tinha, agora salvo no
   servidor (o "Salvo ✓" no alto da tela confirma).
 - **Se quiser, o médico convida o paciente** pelo e-mail (na hora ou
   depois). O paciente abre o convite, entra com o código e aceita: a ficha
@@ -54,9 +53,9 @@ perde. Os arquivos de exame (PDF, foto) não têm essa cópia: apagou, sumiu.
 
 ## O app antigo
 
-O arquivo antigo (o `index.html` com o avatar) não está mais no ar. Ele
-continua guardado na pasta `legacy/` como base para trazer o avatar e os
-cálculos para o app novo.
+O arquivo antigo (o `index.html` com o avatar) não está mais no ar: todas
+as telas dele foram refeitas no app novo. Ele continua guardado na pasta
+`legacy/` como referência, e de lá saem os arquivos 3D do avatar.
 
 ## Para quem mexe no código
 

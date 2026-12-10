@@ -18,16 +18,15 @@ developer: prefer the simplest thing that works, and few moving parts.
 | Area | State |
 |---|---|
 | Accounts | **live**: patient / doctor sign-up, doctor code, passwordless login (6-digit code by email), doctor invites patient by email (Resend), the patient's accept creates the link (`apps/api/src/contas.ts`, `apps/web/src/telas/`) |
-| Patient chart | **live**: doctor opens a chart by name only; the legacy clinical view is embedded at `/prontuario/?p=` and saves to D1 (`apps/api/src/prontuario.ts`, `apps/web/prontuario/ponte.js`, `apps/web/scripts/prontuario.mjs`); an email invite lets the patient claim it |
-| Avatar | **live on the patient home** (`apps/web/src/avatar/`, R3F, GLBs at `/3d/v1/`); system sheet and wounds/pain still in the embedded view |
+| Patient chart | **live in React** at `/ficha/:id` (`apps/web/src/ficha/`), tabs per role, saved per key to D1 in the legacy shapes (`apps/api/src/prontuario.ts`); doctor opens a chart by name only; an email invite lets the patient claim it |
+| Avatar | **live** (`apps/web/src/avatar/`, R3F, GLBs at `/3d/v1/`): patient home and the chart's Corpo tab (system sheets, wounds/pain on the skin) |
 | Exam attachments | **live**: PDF/photo in R2 `mybody-arquivos` at `<chart>/<key>`, doctor writes, both read (`apps/api/src/prontuario.ts`) |
-| Clinical calculations | to port from `legacy/index.html` to TS with parity tests |
+| Clinical calculations | **ported** to `packages/clinical` with parity tests against the legacy (calculators, system modules, longitudinal, wounds, pain, BMI) |
 
 `legacy/` is the original single-file app (1.9 MB `index.html`, vanilla JS,
-three.js r128) and its 3D assets. It is the reference for porting, and the
-web build serves a patched copy of it as the clinical view (see
-`docs/ARCHITECTURE.md`). Never edit the copy: change the patches in
-`apps/web/scripts/prontuario.mjs`. `docs/LEGACY-MAP.md` is its line map: use it instead of reading
+three.js r128) and its 3D assets. It is no longer served: every screen was
+ported to React. It stays as the reference (parity tests load it) and the
+source of the 3D files. `docs/LEGACY-MAP.md` is its line map: use it instead of reading
 the file. Lines 798–4437 are vendored three.js / GLTFLoader / base64 GLB:
 **never read them**.
 
@@ -59,9 +58,11 @@ the file. Lines 798–4437 are vendored three.js / GLTFLoader / base64 GLB:
 ```
 apps/web/            Vite + React SPA (login, patient and doctor screens)
   src/api.ts         every call to the Worker + Portuguese error messages
-  src/telas/         screens
-  prontuario/ponte.js  bridge: legacy clinical view <-> /api/prontuario
-  scripts/prontuario.mjs  build: patched copy of legacy/ at /prontuario/
+  src/telas/         screens (login, home, invite, privacy)
+  src/ficha/         the patient chart: FichaContexto (load/save), tabs in telas/
+  src/avatar/        R3F avatar
+  scripts/avatar3d.mjs  build: copies the GLBs from legacy/ to /3d/v1/
+packages/clinical/   every clinical rule, parity-tested against legacy/
 apps/api/            Cloudflare Worker: Hono, Better Auth, D1
   src/index.ts       routes, session and role guards, HTTPS redirect
   src/contas.ts      accounts, doctor codes, links, invites (all their SQL)

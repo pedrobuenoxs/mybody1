@@ -8,6 +8,9 @@
        e FISIO
      - de "function serieSis(" ate "function renderAnalise(" (5441-5557):
        analise longitudinal
+     - de "function pushArea(a){" ate "/* ---- marcas no corpo" (7266-7383):
+       feridas e dor (FER_*, DOR_*, ferReducao, ferQuatroSemanas...)
+     - calcImc e imcCat (uma linha cada, 4495-4496)
    O legado le globais: profile (idade/sexo), SYS (registros) e Date.now().
    Aqui eles sao variaveis do sandbox, ajustadas por teste. */
 import { readFileSync } from 'node:fs';
@@ -59,6 +62,9 @@ export function carregarLegado(): Legado {
     linha(html, 'function parseNum(s){'),
     trecho(html, 'function numBR(x,casas){', 'function fisList(id){'),
     trecho(html, 'function serieSis(id){', 'function renderAnalise(){'),
+    trecho(html, 'function pushArea(a){', '/* ---- marcas no corpo'),
+    linha(html, 'function calcImc(p){'),
+    linha(html, 'function imcCat(v){'),
   ];
   const fonte = partes.join('\n');
   const ctx = vm.createContext({});

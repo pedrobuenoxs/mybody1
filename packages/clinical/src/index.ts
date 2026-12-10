@@ -11,3 +11,6 @@ export * from './figado.js';
 export * from './neuro.js';
 export * from './fisio.js';
 export * from './longitudinal.js';
+export * from './feridas.js';
+export * from './dor.js';
+export * from './imc.js';

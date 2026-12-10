@@ -177,3 +177,27 @@ a { color: var(--red); }
 .legenda button.on { border-color: var(--txt); box-shadow: 0 0 0 2px rgba(22, 36, 44, 0.12); }
 .legenda i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .legenda b { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+
+/* ---- ficha (app novo) ---- */
+.ficha { max-width: 760px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+.ficha-topo {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  padding: max(10px, env(safe-area-inset-top)) 14px 6px; background: var(--bg);
+}
+.ficha-titulo { padding: 4px 22px 8px; }
+.ficha-titulo h1 { font-size: 24px; }
+.ficha-abas {
+  position: sticky; top: 44px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 6px 16px 10px;
+  background: var(--bg); scrollbar-width: none;
+}
+.ficha-abas::-webkit-scrollbar { display: none; }
+.ficha-abas a {
+  flex: none; padding: 8px 13px; border-radius: 99px; background: var(--surf); border: 1px solid var(--line);
+  color: var(--txt); text-decoration: none; font-size: 14px; font-weight: 600;
+}
+.ficha-abas a.on { background: var(--txt); border-color: var(--txt); color: #fff; }
+.ficha-corpo { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 6px 16px max(28px, env(safe-area-inset-bottom)); }
+.selo-salvar { font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 5px 10px; border-radius: 99px; background: var(--surf); text-decoration: none; }
+.selo-salvar.salvo { color: var(--ok); background: var(--ok-bg); }
+.selo-salvar.erro { color: var(--err); background: var(--err-bg); }
+.selo-salvar.aviso { color: var(--warn); background: var(--warn-bg); }

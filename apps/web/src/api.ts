@@ -111,6 +111,9 @@ export const api = {
 
   /* paciente */
   ficha: (pacienteId: string) => pede<Ficha>("GET", `/api/prontuario/${id(pacienteId)}`),
+  /* grava so as chaves mandadas; devolve as que o servidor nao aceitou do papel */
+  gravaFicha: (pacienteId: string, dados: Record<string, string>) =>
+    pede<{ ok: true; ignoradas?: string[] }>("PUT", `/api/prontuario/${id(pacienteId)}`, { dados }),
   meusMedicos: () => pede<MeusMedicos>("GET", "/api/meus-medicos"),
   vincularMedico: (codigo: string) => pede<{ nome: string }>("POST", "/api/meus-medicos", { codigo }),
   desvincularMedico: (medicoId: string) => pede("DELETE", `/api/meus-medicos/${id(medicoId)}`),
@@ -157,7 +160,7 @@ const MENSAGENS: Record<string, string> = {
 
 /* abre a ficha (o prontuario do app antigo, em /prontuario/) */
 export function abrirFicha(pacienteId: string) {
-  location.href = `/prontuario/?p=${encodeURIComponent(pacienteId)}`;
+  location.href = `/ficha/${encodeURIComponent(pacienteId)}`;
 }
 
 export function mensagem(e: unknown): string {

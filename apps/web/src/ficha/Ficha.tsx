@@ -1,0 +1,125 @@
+/* A ficha do paciente no app novo: /ficha/:id/<aba>.
+   Medico e paciente veem abas diferentes (o medico escreve o prontuario;
+   o paciente le e escreve o dia a dia). Cada aba e um arquivo em telas/. */
+
+import { useEffect, useState, type ComponentType } from "react";
+import { Navigate, NavLink, Route, Routes, useNavigate, useParams } from "react-router";
+import { api, mensagem, type Ficha as FichaApi, type Papel } from "../api";
+import { Aviso } from "../componentes";
+import { useSessao } from "../sessao";
+import { FichaProvider, SeloSalvar, useFicha } from "./FichaContexto";
+import { lePerfil } from "./chaves";
+import { Cadastro } from "./telas/Cadastro";
+import { Corpo } from "./telas/Corpo";
+import { Dados } from "./telas/Dados";
+import { Diario } from "./telas/Diario";
+import { Evolucao } from "./telas/Evolucao";
+import { Exames } from "./telas/Exames";
+import { Resumo } from "./telas/Resumo";
+import { Saude } from "./telas/Saude";
+
+type Aba = { rota: string; rotulo: string; tela: ComponentType };
+
+/* ordem e nomes por papel (revisao das telas, dez/2026) */
+const ABAS: Record<Papel, Aba[]> = {
+  medico: [
+    { rota: "resumo", rotulo: "Resumo", tela: Resumo },
+    { rota: "corpo", rotulo: "Corpo", tela: Corpo },
+    { rota: "exames", rotulo: "Exames", tela: Exames },
+    { rota: "saude", rotulo: "Doenças e remédios", tela: Saude },
+    { rota: "evolucao", rotulo: "Evolução", tela: Evolucao },
+    { rota: "diario", rotulo: "Diário do paciente", tela: Diario },
+    { rota: "dados", rotulo: "Dados", tela: Dados },
+  ],
+  paciente: [
+    { rota: "corpo", rotulo: "Meu corpo", tela: Corpo },
+    { rota: "diario", rotulo: "Diário", tela: Diario },
+    { rota: "exames", rotulo: "Exames", tela: Exames },
+    { rota: "saude", rotulo: "Remédios e doenças", tela: Saude },
+    { rota: "evolucao", rotulo: "Evolução", tela: Evolucao },
+    { rota: "dados", rotulo: "Meus dados", tela: Dados },
+  ],
+};
+
+export function Ficha() {
+  const { id = "" } = useParams();
+  const { eu, carregando } = useSessao();
+  const [ficha, setFicha] = useState<FichaApi | null>(null);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    if (!eu) return;
+    let vivo = true;
+    api
+      .ficha(id)
+      .then((f) => vivo && setFicha(f))
+      .catch((x) => vivo && setErro(mensagem(x)));
+    return () => {
+      vivo = false;
+    };
+  }, [id, eu]);
+
+  if (carregando) return <main className="pagina" />;
+  if (!eu) return <Navigate to="/entrar" replace />;
+  if (erro)
+    return (
+      <main className="pagina">
+        <Aviso>{erro}</Aviso>
+        <NavLink className="botao claro" to="/" style={{ textAlign: "center", textDecoration: "none" }}>
+          Voltar
+        </NavLink>
+      </main>
+    );
+  if (!ficha) return <main className="pagina"><p className="sub">Abrindo a ficha…</p></main>;
+
+  return (
+    <FichaProvider key={ficha.id} id={ficha.id} nome={ficha.nome} papel={ficha.papel} dadosIniciais={ficha.dados}>
+      <Casca />
+    </FichaProvider>
+  );
+}
+
+function Casca() {
+  const { papel, nome, dados, salvaTudo } = useFicha();
+  const ir = useNavigate();
+  const perfil = lePerfil(dados["mybody_profile"]);
+  const abas = ABAS[papel];
+
+  async function voltar() {
+    if (!(await salvaTudo()) && !confirm("Algumas alterações ainda não foram salvas. Sair mesmo assim?")) return;
+    ir("/");
+  }
+
+  /* ficha nova, sem cadastro: o medico preenche antes de tudo */
+  if (!perfil && papel === "medico") return <Cadastro novo />;
+
+  return (
+    <div className="ficha">
+      <header className="ficha-topo">
+        <button type="button" className="link cinza" onClick={voltar}>
+          ‹ {papel === "medico" ? "Pacientes" : "Início"}
+        </button>
+        <SeloSalvar />
+      </header>
+      <div className="ficha-titulo">
+        <h1>{papel === "medico" ? perfil?.nome || nome : "Minha ficha"}</h1>
+      </div>
+      <nav className="ficha-abas" aria-label="Partes da ficha">
+        {abas.map((a) => (
+          <NavLink key={a.rota} to={a.rota} className={({ isActive }) => (isActive ? "on" : "")}>
+            {a.rotulo}
+          </NavLink>
+        ))}
+      </nav>
+      <main className="ficha-corpo">
+        <Routes>
+          {abas.map((a) => (
+            <Route key={a.rota} path={a.rota} element={<a.tela />} />
+          ))}
+          <Route path="cadastro" element={<Cadastro />} />
+          <Route path="*" element={<Navigate to={abas[0]!.rota} replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}

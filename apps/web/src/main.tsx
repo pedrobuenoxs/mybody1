@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import "./estilo.css";
 import { SessaoProvider } from "./sessao";
+import { Ficha } from "./ficha/Ficha";
 import { Convite } from "./telas/Convite";
 import { CriarConta } from "./telas/CriarConta";
 import { Entrar } from "./telas/Entrar";
@@ -19,6 +20,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/criar-conta" element={<CriarConta />} />
           <Route path="/convite" element={<Convite />} />
           <Route path="/privacidade" element={<Privacidade />} />
+          <Route path="/ficha/:id/*" element={<Ficha />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </SessaoProvider>

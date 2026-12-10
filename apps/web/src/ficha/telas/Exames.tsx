@@ -71,12 +71,12 @@ export function Exames() {
     <div className="fd">
       <div className="fd-cabeca">
         <h2>Exames</h2>
-        <p className="miudo">Exames e laudos</p>
       </div>
       <Aviso tipo="info">{aviso}</Aviso>
       {medico && <NovoExame aoSalvar={adiciona} />}
       <section className="cartao fd-sec">
-        <h2>Exames registrados</h2>
+        {/* paciente: a lista e o unico cartao, o titulo so repetiria "Exames" */}
+        {medico && <h2>Exames registrados</h2>}
         <div className="lista">
           {ordem.length ? (
             ordem.map(({ e, i }) => (
@@ -105,7 +105,7 @@ export function Exames() {
             ))
           ) : (
             <div className="item">
-              <span className="miudo">Nenhum exame adicionado ainda.</span>
+              <span className="miudo">{medico ? "Nenhum exame adicionado ainda." : "Seu médico ainda não registrou exames."}</span>
             </div>
           )}
         </div>
@@ -176,7 +176,7 @@ function NovoExame({ aoSalvar }: { aoSalvar: (e: Exame, f: File | null) => Promi
         </label>
         <label>
           Resultado (resumo)
-          <input placeholder="ex.: Normal / 4,8" value={resultado} onChange={(e) => setResultado(e.target.value)} />
+          <input placeholder="ex.: 1,2 mg/dL ou Normal" value={resultado} onChange={(e) => setResultado(e.target.value)} />
         </label>
       </div>
       <label>

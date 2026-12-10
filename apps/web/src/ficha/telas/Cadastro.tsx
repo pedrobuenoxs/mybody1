@@ -60,7 +60,7 @@ export function Cadastro({ novo = false }: { novo?: boolean }) {
       <div className="fd fd-cadastro">
         <div className="fd-cabeca">
           <h2>Histórico do paciente</h2>
-          <p className="miudo">Doenças, remédios, alergias e cirurgias. Pode pular e preencher depois, na aba Doenças e remédios.</p>
+          <p className="miudo">Doenças, remédios e cirurgias. Pode pular e preencher depois, na aba Doenças e remédios.</p>
         </div>
         <ListasClinicas />
         <button type="button" className="botao" onClick={conclui}>
@@ -182,13 +182,13 @@ function Passo1({
       <div className="fd-cabeca">
         <h2>{titulo}</h2>
         <p className="miudo">{texto}</p>
-        <span className="fd-privacidade">Fica guardado na ficha</span>
+        {papel === "paciente" && <span className="fd-privacidade">Só você e seus médicos veem</span>}
       </div>
 
       <section className="cartao">
         <label>
           Nome
-          <input id="fd-nome" className={miss("nome")} type="text" placeholder="Como quer ser chamado(a)" autoComplete="name" value={nome} onChange={(e) => (setNome(e.target.value), tira("nome"))} />
+          <input id="fd-nome" className={miss("nome")} type="text" placeholder={papel === "medico" ? "Nome completo do paciente" : "Como quer ser chamado(a)"} autoComplete="name" value={nome} onChange={(e) => (setNome(e.target.value), tira("nome"))} />
         </label>
 
         <div className="fd-campo">

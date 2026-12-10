@@ -10,10 +10,10 @@ import "./ficha-dados.css";
 
 /* legacy MED_DEFS: chave, titulo, exemplo */
 export const MED_DEFS: [ListaClinica, string, string][] = [
-  ["comorbidades", "Histórico patológico (doenças crônicas)", "ex.: Hipertensão, diabetes"],
-  ["medicamentos", "Medicações em uso", "ex.: Losartana 50 mg"],
+  ["comorbidades", "Doenças crônicas", "ex.: Hipertensão, diabetes"],
+  ["medicamentos", "Remédios em uso", "ex.: Losartana 50 mg"],
   ["doencas", "Doenças que já teve", "ex.: Dengue, COVID-19, pneumonia"],
-  ["cirurgias", "Cirurgias realizadas", "ex.: Apendicectomia (2019)"],
+  ["cirurgias", "Cirurgias", "ex.: Apendicectomia (2019)"],
 ];
 
 /* as quatro listas; usadas aqui e no passo 2 do cadastro */
@@ -45,7 +45,7 @@ export function ListasClinicas() {
               ))
             ) : (
               <div className="item">
-                <span className="miudo">Nada adicionado ainda.</span>
+                <span className="miudo">{edita ? "Nada adicionado ainda." : "Nada registrado pelo seu médico ainda."}</span>
               </div>
             )}
           </div>
@@ -89,7 +89,7 @@ export function Saude() {
     <div className="fd">
       <div className="fd-cabeca">
         <h2>Doenças e remédios</h2>
-        <p className="miudo">Doenças, medicações e cirurgias</p>
+        <p className="miudo">Doenças, remédios e cirurgias</p>
       </div>
       <ListasClinicas />
     </div>

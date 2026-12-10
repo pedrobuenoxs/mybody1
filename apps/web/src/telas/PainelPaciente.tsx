@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { abrirFicha, api, mensagem, type MeusMedicos } from "../api";
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { abrirFicha, api, dadosDoAvatar, mensagem, type DadosDoAvatar, type MeusMedicos } from "../api";
 import { Aviso, iniciais, useMedicoDoCodigo } from "../componentes";
+
+/* o 3D (three.js) so e baixado quando este cartao aparece */
+const Avatar3D = lazy(() => import("../avatar/Avatar3D"));
 
 export function PainelPaciente({ codigoInicial, ficha }: { codigoInicial: string; ficha: string | null }) {
   const [dados, setDados] = useState<MeusMedicos | null>(null);
@@ -45,6 +48,7 @@ export function PainelPaciente({ codigoInicial, ficha }: { codigoInicial: string
 
       <section className="cartao">
         <h2>Seu corpo</h2>
+        {ficha && <SeuCorpo ficha={ficha} />}
         <p className="miudo">Seu avatar, seus exames e o que os seus médicos registram.</p>
         {ficha && (
           <button type="button" className="botao" onClick={() => abrirFicha(ficha)}>
@@ -121,4 +125,53 @@ function AdicionarMedico({ codigoInicial, aoAdicionar }: { codigoInicial: string
       {medico.achou && <button className="botao">Compartilhar meus dados com {medico.nome}</button>}
     </form>
   );
+}
+
+/* o avatar 3D da ficha, com as cores dos sistemas ja gravadas nela */
+function SeuCorpo({ ficha }: { ficha: string }) {
+  const [dados, setDados] = useState<DadosDoAvatar | null>(null);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    api
+      .ficha(ficha)
+      .then((f) => vivo && setDados(dadosDoAvatar(f)))
+      .catch((x) => vivo && setErro(mensagem(x)));
+    return () => {
+      vivo = false;
+    };
+  }, [ficha]);
+
+  if (erro) return <Aviso>{erro}</Aviso>;
+  if (!dados) return <div className="palco vazio" />;
+  if (!dados.perfil)
+    return (
+      <div className="palco vazio">
+        <p>Seu avatar aparece aqui depois do cadastro: sexo, data de nascimento, peso e altura. Abra sua ficha para preencher.</p>
+      </div>
+    );
+  return (
+    <SemQuebrar>
+      <Suspense fallback={<div className="palco vazio"><p>Carregando seu corpo…</p></div>}>
+        <Avatar3D dados={dados} />
+      </Suspense>
+    </SemQuebrar>
+  );
+}
+
+/* se o 3D falhar (sem WebGL, arquivo nao veio), o resto da tela continua */
+class SemQuebrar extends Component<{ children: ReactNode }, { falhou: boolean }> {
+  state = { falhou: false };
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+  render() {
+    if (this.state.falhou)
+      return (
+        <div className="palco vazio">
+          <p>Não consegui mostrar o avatar neste aparelho. Sua ficha continua disponível abaixo.</p>
+        </div>
+      );
+    return this.props.children;
+  }
 }

@@ -139,3 +139,41 @@ a { color: var(--red); }
 
 /* linha da lista que abre a ficha */
 .item-abrir { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+
+/* avatar 3D (cartao "Seu corpo"); o fundo e o do palco do app antigo */
+.avatar { display: flex; flex-direction: column; gap: 10px; }
+.palco {
+  position: relative;
+  height: min(460px, 62dvh);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: pan-y; /* um dedo na vertical rola a pagina; na horizontal gira; pinca aproxima */
+  cursor: grab;
+  background:
+    radial-gradient(120% 58% at 50% 101%, rgba(16, 31, 42, 0.16) 0%, rgba(16, 31, 42, 0.05) 38%, rgba(16, 31, 42, 0) 66%),
+    radial-gradient(74% 50% at 50% 26%, #ffffff 0%, #f6f9fb 52%, #e7edf3 100%);
+}
+.palco.vazio { display: flex; align-items: center; justify-content: center; padding: 24px; cursor: default; }
+.palco.vazio p { color: var(--muted); font-size: 14px; line-height: 1.5; text-align: center; max-width: 30ch; }
+.palco-aviso {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 14px; pointer-events: none;
+}
+.palco-modo {
+  position: absolute; top: 10px; right: 10px; display: flex; padding: 3px; gap: 2px;
+  background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(20, 34, 48, 0.08); border-radius: 99px;
+}
+.palco-modo button {
+  border: none; background: none; font: inherit; font-size: 12px; color: var(--muted);
+  padding: 5px 10px; border-radius: 99px;
+}
+.palco-modo button.on { background: var(--txt); color: #fff; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.legenda button {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surf); border: 1px solid var(--line); border-radius: 99px;
+  padding: 5px 10px 5px 8px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--txt);
+}
+.legenda button.on { border-color: var(--txt); box-shadow: 0 0 0 2px rgba(22, 36, 44, 0.12); }
+.legenda i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.legenda b { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }

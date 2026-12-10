@@ -15,6 +15,49 @@ export type MeusPacientes = {
 };
 export type ConviteLido = { medico: string; nome: string; email: string; temConta: boolean };
 
+/* A ficha clinica guarda as chaves do app antigo (localStorage), cada uma
+   como texto JSON. */
+export type Ficha = { id: string; nome: string; papel: Papel; dados: Record<string, string> };
+/* mybody_profile */
+export type Perfil = {
+  nome?: string;
+  sexo?: "Feminino" | "Masculino";
+  nascimento?: string; /* AAAA-MM-DD */
+  idade?: number;
+  peso?: string | number;
+  altura?: string | number;
+  skin?: number; /* tom de pele, 0 a 100 */
+};
+/* os 5 sistemas do avatar e o estado JA GRAVADO de cada um (mybody_systems_v1).
+   Ninguem recalcula estado aqui: quem calcula e o modulo de cada sistema. */
+export const SISTEMAS = ["snc", "cardio", "resp", "gastro", "renal"] as const;
+export type Sistema = (typeof SISTEMAS)[number];
+export type Estado = "ok" | "warn" | "alert" | "none";
+export type DadosDoAvatar = { perfil: Perfil | null; estados: Record<Sistema, Estado> };
+
+function json(texto: string | undefined): unknown {
+  if (!texto) return null;
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
+}
+
+/* le o que o avatar precisa. Igual ao legacy loadSys: sistema sem estado
+   gravado fica "ok" (o padrao do app antigo, que no avatar so muda a
+   marca para amarelo/vermelho em "warn"/"alert"). */
+export function dadosDoAvatar(f: Ficha): DadosDoAvatar {
+  const p = json(f.dados["mybody_profile"]);
+  const s = json(f.dados["mybody_systems_v1"]) as Record<string, { status?: unknown } | null> | null;
+  const estados = {} as Record<Sistema, Estado>;
+  for (const id of SISTEMAS) {
+    const st = s && typeof s === "object" ? s[id]?.status : undefined;
+    estados[id] = st === "warn" || st === "alert" || st === "none" || st === "ok" ? st : "ok";
+  }
+  return { perfil: p && typeof p === "object" ? (p as Perfil) : null, estados };
+}
+
 export class ErroApi extends Error {
   constructor(public codigo: string, public status: number) {
     super(codigo);
@@ -61,6 +104,7 @@ export const api = {
   recusarConvitePeloLink: (token: string) => pede("POST", "/api/convites/recusar", { token }),
 
   /* paciente */
+  ficha: (pacienteId: string) => pede<Ficha>("GET", `/api/prontuario/${id(pacienteId)}`),
   meusMedicos: () => pede<MeusMedicos>("GET", "/api/meus-medicos"),
   vincularMedico: (codigo: string) => pede<{ nome: string }>("POST", "/api/meus-medicos", { codigo }),
   desvincularMedico: (medicoId: string) => pede("DELETE", `/api/meus-medicos/${id(medicoId)}`),

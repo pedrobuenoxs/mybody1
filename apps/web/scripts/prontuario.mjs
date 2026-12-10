@@ -72,3 +72,17 @@ writeFileSync(join(destino, "index.html"), html);
 cpSync(join(web, "prontuario", "ponte.js"), join(destino, "ponte.js"));
 for (const f of ["corpo.glb", "anatomia.glb", "rosto.jpg", "corpos"]) cpSync(join(legacy, f), join(destino, f), { recursive: true });
 console.log("prontuario montado em public/prontuario/");
+
+/* Arquivos 3D do avatar novo (React), num caminho proprio e com versao:
+   public/3d/v1/. O celular guarda GLB por muito tempo; quando um GLB
+   mudar, suba a versao AQUI e em src/avatar/corpo.ts (BASE_3D). O build
+   confere que as duas estao iguais. */
+const VERSAO_3D = "v1";
+const base3d = `/3d/${VERSAO_3D}/`;
+const corpoTs = readFileSync(join(web, "src", "avatar", "corpo.ts"), "utf8");
+if (!corpoTs.includes(`BASE_3D = "${base3d}"`)) throw new Error(`versao 3D: src/avatar/corpo.ts deveria ter BASE_3D = "${base3d}"`);
+const destino3d = join(web, "public", "3d");
+rmSync(destino3d, { recursive: true, force: true });
+mkdirSync(join(destino3d, VERSAO_3D), { recursive: true });
+for (const f of ["anatomia.glb", "rosto.jpg", "corpos"]) cpSync(join(legacy, f), join(destino3d, VERSAO_3D, f), { recursive: true });
+console.log(`avatar 3D em public${base3d}`);

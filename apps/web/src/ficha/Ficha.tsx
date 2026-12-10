@@ -80,7 +80,7 @@ export function Ficha() {
 }
 
 function Casca() {
-  const { papel, nome, dados, salvaTudo } = useFicha();
+  const { id, papel, nome, dados, salvaTudo } = useFicha();
   const ir = useNavigate();
   const perfil = lePerfil(dados["mybody_profile"]);
   const abas = ABAS[papel];
@@ -117,7 +117,8 @@ function Casca() {
             <Route key={a.rota} path={a.rota} element={<a.tela />} />
           ))}
           <Route path="cadastro" element={<Cadastro />} />
-          <Route path="*" element={<Navigate to={abas[0]!.rota} replace />} />
+          {/* aba que nao existe para este papel: vai para a primeira (caminho absoluto, senao repete) */}
+          <Route path="*" element={<Navigate to={`/ficha/${encodeURIComponent(id)}/${abas[0]!.rota}`} replace />} />
         </Routes>
       </main>
     </div>

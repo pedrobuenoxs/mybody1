@@ -9,6 +9,6 @@
     "typecheck": "pnpm -r typecheck",
     "db:migrate:local": "pnpm --filter api db:migrate:local",
     "db:migrate:remote": "pnpm --filter api db:migrate:remote",
-    "deploy": "pnpm --filter api test && pnpm --filter api typecheck && pnpm --filter web build && pnpm --filter api deploy"
+    "deploy": "pnpm --filter api test && pnpm --filter api typecheck && pnpm --filter web build && pnpm --filter api run deploy"
   }
 }

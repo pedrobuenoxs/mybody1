@@ -81,7 +81,7 @@ pnpm dev               # build web, then wrangler dev on :8787 (needs apps/api/.
 pnpm test              # API tests
 pnpm typecheck
 pnpm db:migrate:remote # BEFORE a deploy that needs a new migration
-pnpm deploy            # tests + typecheck + build + wrangler deploy
+pnpm run deploy            # tests + typecheck + build + wrangler deploy
 ```
 
 `apps/api/.dev.vars` (git-ignored) needs `BETTER_AUTH_SECRET=<any 32+ chars>`

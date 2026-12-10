@@ -55,7 +55,7 @@ by D1.
   `CAIXA_DE_TESTE` (`src/email.ts`). Every new patient-data route gets the same kind of test.
 
 ## Deploy
-- `pnpm deploy` = build web, then `wrangler deploy`. Remote migrations need
+- `pnpm run deploy` = build web, then `wrangler deploy`. Remote migrations need
   `wrangler d1 migrations apply <db> --remote`; run them before the deploy
   that needs them. Confirm with the user before any remote migration or
   deploy.

@@ -1,0 +1,86 @@
+/* Diario, Evolucao e Resumo da ficha. Cores e medidas do app antigo
+   (legacy/index.html: .moodrow, .cal, .mstrip, .anitem, .selrow, .chartcard). */
+
+/* ---- humor ---- */
+.dia-humores { display: flex; gap: 7px; }
+.dia-humores button {
+  flex: 1; background: var(--surf); border: 1px solid var(--line); border-radius: 13px; padding: 11px 2px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 10px; color: var(--muted); line-height: 1.1;
+}
+.dia-humores button:active { transform: scale(0.96); }
+.dia-rosto { width: 22px; height: 22px; border-radius: 50%; }
+.dia-linha { gap: 10px; }
+.dia-ponto { width: 9px; height: 9px; border-radius: 50%; flex: none; margin: 0 4px; }
+.dia-nota { white-space: normal !important; }
+.dia-quando { font-size: 12px; color: var(--faint); white-space: nowrap; }
+.dia-remover { background: none; border: none; color: #c2c0b8; font-size: 20px; line-height: 1; padding: 0 4px; }
+.dia-remover:hover { color: var(--err); }
+
+/* ---- ciclo ---- */
+.dia-par { display: flex; gap: 12px; }
+.dia-par label { flex: 1; min-width: 0; }
+.dia-unidade { position: relative; display: block; }
+.dia-unidade span { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 14px; }
+.cartao input:disabled { background: var(--bg); color: var(--txt); opacity: 0.75; -webkit-text-fill-color: var(--txt); }
+.cartao input:disabled::placeholder { -webkit-text-fill-color: var(--faint); color: var(--faint); }
+.dia-prev { display: flex; justify-content: space-between; font-size: 15px; }
+.dia-prev span { color: var(--muted); font-size: 14px; }
+.dia-obs { font-size: 11.5px; color: var(--faint); line-height: 1.45; }
+.dia-obs b { color: var(--muted); }
+.dia-calnav { display: flex; align-items: center; justify-content: space-between; }
+.dia-calnav button { background: var(--surf); border: 1px solid var(--line); border-radius: 10px; width: 36px; height: 36px; font-size: 16px; color: var(--txt); }
+.dia-calnav span { font-size: 14px; font-weight: 600; }
+.dia-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dia-sem { font-size: 11px; color: var(--muted); text-align: center; padding: 2px 0; }
+.dia-dia { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 9px; color: var(--txt); background: #f1f3f6; }
+.dia-dia.vazio { background: transparent; }
+.dia-dia.mens { background: #ffd9e2; color: #b5295a; }
+.dia-dia.fert { background: #d7f3e6; color: #0d7a55; }
+.dia-dia.ovu { background: #36d39a; color: #fff; font-weight: 700; }
+.dia-dia.hoje { box-shadow: 0 0 0 2px var(--red); }
+.dia-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.dia-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+.dia-legenda i { width: 11px; height: 11px; border-radius: 3px; }
+
+/* ---- evolucao: achados (legacy .anitem) ---- */
+.evo-achado { background: #fff; border: 1px solid #e6eaf0; border-left-width: 4px; border-radius: 12px; padding: 11px 13px; }
+.evo-achado.alerta { border-left-color: #c2302b; }
+.evo-achado.atencao { border-left-color: #d98324; }
+.evo-achado.info { border-left-color: #b6c0c6; }
+.evo-tit { font-weight: 700; font-size: 13.5px; color: #15242c; line-height: 1.4; }
+.evo-quando { font-weight: 600; font-size: 11px; color: #5f7079; margin-left: 7px; }
+.evo-conta { font-size: 12.5px; color: #44555e; margin-top: 4px; line-height: 1.55; }
+.evo-nota { font-size: 11.5px; color: #6c6350; background: #fff8ec; border-radius: 8px; padding: 7px 9px; margin-top: 7px; line-height: 1.5; }
+.evo-fonte { font-size: 11px; color: #8a949b; margin-top: 6px; line-height: 1.45; }
+
+/* ---- evolucao: grafico ---- */
+.evo-sel { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.evo-sel::-webkit-scrollbar { display: none; }
+.evo-sel button { flex: none; background: var(--surf); border: 1px solid var(--line); border-radius: 99px; padding: 7px 13px; font-size: 12px; color: var(--muted); }
+.evo-sel button.on { background: var(--red); border-color: var(--red); color: #fff; }
+.evo-grafico { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.evo-gtit { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.evo-vazio { text-align: center; padding: 14px 4px; }
+.evo-ultima { font-size: 13px; color: var(--muted); }
+.evo-ultima b { color: var(--txt); }
+.evo-detalhe { margin-top: 8px; }
+.evo-detalhe summary { font-size: 12px; color: var(--red-deep); cursor: pointer; list-style: none; }
+.evo-detalhe summary::-webkit-details-marker { display: none; }
+.evo-detalhe summary::before { content: "▸ "; }
+.evo-detalhe[open] summary::before { content: "▾ "; }
+.evo-c { margin-top: 8px; font-size: 11.5px; line-height: 1.7; color: #44525b; background: #f7f9fc; border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
+
+/* ---- evolucao: humor no tempo (legacy .mstrip) ---- */
+.evo-faixa { display: flex; gap: 5px; align-items: flex-end; min-height: 74px; overflow-x: auto; padding: 6px 2px 2px; }
+.evo-b { flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.evo-barra { width: 10px; border-radius: 5px; min-height: 6px; }
+.evo-bt { font-size: 9px; color: var(--muted); white-space: nowrap; }
+.evo-legenda { font-size: 10px; color: var(--muted); margin-top: 8px; }
+
+/* ---- resumo ---- */
+.res-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.res-ir { font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.res-nome { font-size: 18px; font-weight: 700; }
+.res-imc { display: flex; flex-direction: column; gap: 2px; }
+.res-imcv { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.res-lista { padding-left: 18px; font-size: 15px; line-height: 1.6; }

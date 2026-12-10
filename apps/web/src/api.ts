@@ -44,16 +44,18 @@ function json(texto: string | undefined): unknown {
   }
 }
 
-/* le o que o avatar precisa. Igual ao legacy loadSys: sistema sem estado
-   gravado fica "ok" (o padrao do app antigo, que no avatar so muda a
-   marca para amarelo/vermelho em "warn"/"alert"). */
+/* le o que o avatar precisa. Sistema sem nenhuma avaliacao, registro ou
+   marcacao do medico aparece "none" (marca cinza, "Sem dados"), a mesma
+   regra de estadoMostrado na ficha; o gravado nao muda. */
 export function dadosDoAvatar(f: Ficha): DadosDoAvatar {
   const p = json(f.dados["mybody_profile"]);
-  const s = json(f.dados["mybody_systems_v1"]) as Record<string, { status?: unknown } | null> | null;
+  const s = json(f.dados["mybody_systems_v1"]) as Record<string, { status?: unknown; fis?: unknown; log?: unknown; manual?: unknown } | null> | null;
   const estados = {} as Record<Sistema, Estado>;
   for (const id of SISTEMAS) {
-    const st = s && typeof s === "object" ? s[id]?.status : undefined;
-    estados[id] = st === "warn" || st === "alert" || st === "none" || st === "ok" ? st : "ok";
+    const x = s && typeof s === "object" ? s[id] : undefined;
+    const st = x?.status;
+    const temDado = (Array.isArray(x?.fis) && x.fis.length > 0) || (Array.isArray(x?.log) && x.log.length > 0) || !!x?.manual;
+    estados[id] = !temDado ? "none" : st === "warn" || st === "alert" || st === "none" || st === "ok" ? st : "ok";
   }
   /* so o que o desenho usa (o nome e o resto da ficha nao ficam na memoria) */
   let perfil: Perfil | null = null;

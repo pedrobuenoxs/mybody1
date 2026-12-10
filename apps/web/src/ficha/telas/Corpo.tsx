@@ -8,6 +8,7 @@ import { useNavigate } from "react-router";
 import { useFicha } from "../FichaContexto";
 import { lePerfil, leSistemas, SISTEMAS, type Estado, type Sistema, type Sistemas } from "../chaves";
 import { FolhaSistema } from "../corpo-folha";
+import { estadoMostrado } from "../resumo-estado";
 import { CHAVE_SISTEMAS, clona, fisAplicaTodos, paraGravar } from "../corpo-sistemas";
 import { useFeridas } from "../feridas";
 import "./ficha-corpo.css";
@@ -47,7 +48,8 @@ export function Corpo() {
   /* so o que o desenho usa */
   const avatar = useMemo<DadosDoAvatar>(() => {
     const estados = {} as Record<Sistema, Estado>;
-    for (const id of SISTEMAS) estados[id] = sys[id].status;
+    /* sem nenhum dado, a marca fica cinza ("Sem dados"), como no Resumo */
+    for (const id of SISTEMAS) estados[id] = estadoMostrado(sys[id]);
     const p = perfil ? { sexo: perfil.sexo, nascimento: perfil.nascimento, idade: perfil.idade, peso: perfil.peso, altura: perfil.altura, skin: perfil.skin } : null;
     return { perfil: p, estados };
     // eslint-disable-next-line react-hooks/exhaustive-deps

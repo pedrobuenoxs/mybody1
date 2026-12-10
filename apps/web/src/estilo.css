@@ -1,0 +1,208 @@
+/* Mesmas cores do app antigo, para continuar parecendo o MYBODY. */
+:root {
+  --bg: #eef1f5;
+  --surf: #ffffff;
+  --txt: #16242c;
+  --muted: #62727a;
+  --faint: #9aa6ac;
+  --line: #e6e9ef;
+  --red: #e10600;
+  --red-deep: #b00500;
+  --ok: #0d7a55;
+  --ok-bg: #e3f8ef;
+  --warn: #9a6a10;
+  --warn-bg: #fcf0d8;
+  --err: #b53528;
+  --err-bg: #ffe6e2;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { min-height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+  -webkit-font-smoothing: antialiased;
+}
+
+.pagina {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 100dvh;
+}
+
+.marca { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.marca span { color: var(--red); }
+
+h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; }
+h2 { font-size: 17px; }
+.sub { color: var(--muted); font-size: 15px; line-height: 1.45; }
+.miudo { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+form { display: flex; flex-direction: column; gap: 14px; }
+label { display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--muted); }
+input {
+  width: 100%;
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 15px;
+  font-size: 16px;
+  color: var(--txt);
+  font-family: inherit;
+}
+input::placeholder { color: var(--faint); }
+input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.16); }
+input[readonly] { background: var(--bg); color: var(--muted); }
+
+button { font-family: inherit; cursor: pointer; }
+.botao {
+  width: 100%;
+  border: none;
+  border-radius: 15px;
+  padding: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #ff4a40, #e10600 60%, #c40500);
+  box-shadow: 0 8px 20px rgba(225, 6, 0, 0.24);
+}
+.botao:disabled { opacity: 0.6; }
+.botao:active:not(:disabled) { transform: scale(0.985); }
+.botao.claro { background: var(--surf); color: var(--txt); box-shadow: none; border: 1px solid var(--line); }
+.botao.pequeno { width: auto; padding: 10px 14px; font-size: 14px; border-radius: 12px; }
+.link { background: none; border: none; color: var(--red); font-size: 15px; padding: 6px; text-decoration: none; text-align: center; }
+.link.cinza { color: var(--muted); font-size: 14px; }
+
+/* "Sou paciente / Sou médico" */
+.escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.escolha button {
+  background: var(--surf);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 12px;
+  text-align: left;
+  color: var(--txt);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.escolha button b { font-size: 16px; }
+.escolha button small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.escolha button.on { border-color: var(--red); box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.12); }
+
+.aviso { border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.4; }
+.aviso.erro { background: var(--err-bg); color: var(--err); }
+.aviso.ok { background: var(--ok-bg); color: var(--ok); }
+.aviso.info { background: var(--warn-bg); color: var(--warn); }
+
+.cartao {
+  background: var(--surf);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 1px 2px rgba(22, 36, 44, 0.04);
+}
+
+.topo { display: flex; align-items: center; justify-content: space-between; }
+
+.codigo { font-size: 30px; font-weight: 800; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; }
+
+.lista { display: flex; flex-direction: column; }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: none; }
+.item .nome { font-weight: 600; }
+.item .meio { flex: 1; min-width: 0; }
+.item .meio .miudo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iniciais {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: #f3d3c2; color: #7a4724; font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.selo { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
+.selo.ativo { background: var(--ok-bg); color: var(--ok); }
+.selo.pendente { background: var(--warn-bg); color: var(--warn); }
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.texto p { color: var(--txt); font-size: 15px; line-height: 1.55; margin-bottom: 12px; }
+.texto h2 { margin: 18px 0 8px; }
+
+a { color: var(--red); }
+
+.campo-codigo { font-size: 26px; letter-spacing: 10px; text-align: center; font-weight: 700; }
+
+/* linha da lista que abre a ficha */
+.item-abrir { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+
+/* avatar 3D (cartao "Seu corpo"); o fundo e o do palco do app antigo */
+.avatar { display: flex; flex-direction: column; gap: 10px; }
+.palco {
+  position: relative;
+  height: min(460px, 62dvh);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: pan-y; /* um dedo na vertical rola a pagina; na horizontal gira; pinca aproxima */
+  cursor: grab;
+  background:
+    radial-gradient(120% 58% at 50% 101%, rgba(16, 31, 42, 0.16) 0%, rgba(16, 31, 42, 0.05) 38%, rgba(16, 31, 42, 0) 66%),
+    radial-gradient(74% 50% at 50% 26%, #ffffff 0%, #f6f9fb 52%, #e7edf3 100%);
+}
+.palco.vazio { display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; cursor: default; }
+.palco.vazio p { color: var(--muted); font-size: 14px; line-height: 1.5; text-align: center; max-width: 30ch; }
+.palco-aviso {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 14px; pointer-events: none;
+}
+.palco-modo {
+  position: absolute; top: 10px; right: 10px; display: flex; padding: 3px; gap: 2px;
+  background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(20, 34, 48, 0.08); border-radius: 99px;
+}
+.palco-modo button {
+  border: none; background: none; font: inherit; font-size: 12px; color: var(--muted);
+  padding: 5px 10px; border-radius: 99px;
+}
+.palco-modo button.on { background: var(--txt); color: #fff; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.legenda button {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surf); border: 1px solid var(--line); border-radius: 99px;
+  padding: 5px 10px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--txt);
+}
+.legenda button.on { border-color: var(--txt); box-shadow: 0 0 0 2px rgba(22, 36, 44, 0.12); }
+/* sem bolinha de cor por sistema: so o selo do estado leva cor (verde/amarelo/vermelho) */
+.legenda b { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+
+/* ---- ficha (app novo) ---- */
+.ficha { max-width: 760px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+.ficha-topo {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  padding: max(10px, env(safe-area-inset-top)) 14px 6px; background: var(--bg);
+}
+.ficha-titulo { padding: 4px 22px 8px; }
+.ficha-titulo h1 { font-size: 24px; }
+.ficha-abas {
+  position: sticky; top: 44px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 6px 16px 10px;
+  background: var(--bg); scrollbar-width: none;
+}
+.ficha-abas::-webkit-scrollbar { display: none; }
+/* ainda ha aba a direita: a borda esmaece, para mostrar que a barra rola */
+.ficha-abas.mais {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
+.ficha-abas a {
+  flex: none; padding: 8px 13px; border-radius: 99px; background: var(--surf); border: 1px solid var(--line);
+  color: var(--txt); text-decoration: none; font-size: 14px; font-weight: 600;
+}
+.ficha-abas a.on { background: var(--txt); border-color: var(--txt); color: #fff; }
+.ficha-corpo { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 6px 16px max(28px, env(safe-area-inset-bottom)); }
+.selo-salvar { font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 5px 10px; border-radius: 99px; background: var(--surf); text-decoration: none; }
+.selo-salvar.salvo { color: var(--ok); background: var(--ok-bg); }
+.selo-salvar.erro { color: var(--err); background: var(--err-bg); }
+.selo-salvar.aviso { color: var(--warn); background: var(--warn-bg); }

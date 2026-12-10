@@ -1,0 +1,102 @@
+/* Telas Cadastro, Dados, Doencas e remedios, Exames (ficha nova).
+   Tudo dentro de .fd para nao mexer no resto do app. */
+
+.fd { display: flex; flex-direction: column; gap: 14px; }
+.fd-cabeca { display: flex; flex-direction: column; gap: 4px; padding: 2px 4px; }
+.fd-cabeca h2 { font-size: 20px; letter-spacing: -0.01em; }
+.fd-sec h2 { font-size: 16px; }
+.fd-texto { overflow-wrap: anywhere; font-size: 15px; line-height: 1.4; }
+.fd-quebra { overflow-wrap: anywhere; }
+/* o laudo quebra em linhas, como no antigo (estilo.css corta .item .miudo em uma linha) */
+.fd .item .meio .fd-quebra { white-space: normal; overflow: visible; }
+
+.fd select,
+.fd textarea {
+  width: 100%;
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 15px;
+  font-size: 16px;
+  color: var(--txt);
+  font-family: inherit;
+}
+.fd textarea { resize: vertical; line-height: 1.4; }
+.fd select:focus,
+.fd textarea:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.16); }
+.fd textarea::placeholder { color: var(--faint); }
+
+/* campo que faltou (o "miss" do antigo) */
+.fd input.fd-miss,
+.fd .fd-seg.fd-miss button { border-color: var(--err); box-shadow: 0 0 0 3px rgba(181, 53, 40, 0.14); }
+
+.fd-campo { display: flex; flex-direction: column; gap: 7px; }
+.fd-rotulo { font-size: 13px; color: var(--muted); }
+.fd-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fd-dois label { min-width: 0; }
+
+/* sexo */
+.fd-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fd-seg button {
+  background: var(--surf); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 10px; font-size: 15px; font-weight: 600; color: var(--txt);
+}
+.fd-seg button.on { border-color: var(--red); color: var(--red); box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.12); }
+
+/* nascimento: dia / mes / ano */
+.fd-nasc { display: grid; grid-template-columns: 1fr 1.2fr 1.3fr; gap: 8px; }
+.fd-nasc > * { min-width: 0; }
+
+/* peso / altura com unidade */
+.fd-unidade { position: relative; display: block; }
+.fd-unidade input { padding-right: 42px; }
+.fd-unidade span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+
+/* tom de pele */
+.fd-pele-topo { display: flex; align-items: center; justify-content: space-between; }
+.fd-amostra { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+.fd-pele {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 14px; padding: 0; border: none; border-radius: 99px;
+  background: linear-gradient(90deg, #ffe7d0, #f8d0ad, #eab38a, #d39466, #b87844, #9b5e30, #7a4724, #5a3318);
+}
+.fd-pele:focus { box-shadow: none; }
+.fd-pele::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff;
+  border: 1px solid var(--line); box-shadow: 0 2px 6px rgba(22, 36, 44, 0.25);
+}
+.fd-pele::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 1px solid var(--line); }
+
+.fd-privacidade { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--ok); background: var(--ok-bg); padding: 4px 10px; border-radius: 99px; margin-top: 4px; }
+
+/* Dados: cartao do perfil */
+.fd-perfil { align-items: center; text-align: center; gap: 6px; }
+.fd-grande {
+  width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); margin-bottom: 4px;
+}
+.fd-nome { font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+.fd-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fd-caixa { background: var(--surf); border-radius: 16px; padding: 14px; }
+.fd-caixa .v { font-size: 19px; font-weight: 700; }
+.fd-caixa .l { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+.fd-fonte { padding: 0 4px; }
+
+/* listas com remover */
+.fd-del {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--bg);
+  color: var(--muted); font-size: 20px; line-height: 1;
+}
+.fd-addrow { display: flex; gap: 8px; }
+.fd-addrow input { flex: 1; min-width: 0; padding: 11px 13px; font-size: 16px; }
+.fd-addrow .botao { flex: none; }
+
+/* exames */
+.fd-exame { align-items: flex-start; }
+.fd-anexo {
+  margin-top: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  padding: 7px 11px; font-size: 13.5px; font-weight: 600; color: var(--txt); text-align: left; overflow-wrap: anywhere;
+}
+.fd-escondido { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.fd label.fd-anexar { display: inline-flex; flex-direction: row; align-self: flex-start; color: var(--txt); font-weight: 600; cursor: pointer; }
+.fd-arquivo { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg); border-radius: 12px; padding: 8px 6px 8px 12px; }
+.fd-erro { color: var(--err); font-size: 13px; }

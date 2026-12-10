@@ -1,0 +1,94 @@
+/* Feridas e dor na aba Corpo. Medidas e cores do app antigo
+   (legacy/index.html, .fbtn, .fmarcar, .flista, .fcard, .fseg, .fmed,
+   .ffoto); a folha em si reaproveita .corpo-folha (ficha-corpo.css).
+   Campos com 16px: no iPhone, menos que 16 da zoom ao tocar. */
+
+.corpo-aba { position: relative; }
+
+/* o botao sobre o palco, abaixo de "Orgaos / Com roupa" */
+.fer-botao {
+  position: absolute; top: 50px; right: 10px; z-index: 6;
+  width: 42px; height: 42px; border-radius: 50%; border: 1px solid #e3e7ed;
+  background: #fff; color: #c2302b; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 12px rgba(16, 31, 42, 0.13); padding: 0;
+}
+.fer-botao svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.fer-botao span {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px;
+  background: #e10600; color: #fff; font: 700 10px/18px system-ui, sans-serif; text-align: center; padding: 0 4px;
+}
+
+/* modo de marcar: aviso no alto do palco */
+.fer-marcar {
+  position: absolute; left: 50%; transform: translateX(-50%); top: 52px; z-index: 7;
+  max-width: calc(100% - 80px); background: #15242c; color: #fff; border-radius: 999px;
+  padding: 9px 8px 9px 16px; font-size: 13px; font-weight: 600; line-height: 1.2;
+  display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 16px rgba(16, 31, 42, 0.22);
+}
+.fer-marcar button {
+  background: rgba(255, 255, 255, 0.17); color: #fff; border: 0; border-radius: 999px;
+  padding: 6px 11px; font: inherit; font-size: 12px; flex: none;
+}
+
+/* a lista */
+.fer-folha .flista { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.fer-folha .fcard {
+  display: flex; align-items: center; gap: 11px; background: #fff; border: 1px solid #e6eaf0; border-radius: 13px;
+  padding: 11px 12px; text-align: left; width: 100%; font: inherit; color: inherit;
+}
+.fer-folha .fpt { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
+.fer-folha .fpt.grande { width: 13px; height: 13px; }
+.fer-folha .fnm { display: block; font-weight: 700; color: #15242c; font-size: 14px; }
+.fer-folha .ftipo {
+  display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: #eef2f6;
+  color: #5f7079; font: 600 10px/1.6 system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.fer-folha .fsub { display: block; font-size: 11.5px; color: #5f7079; margin-top: 2px; }
+.fer-folha .fval { margin-left: auto; text-align: right; font-size: 11.5px; color: #5f7079; white-space: nowrap; }
+.fer-folha .fval b { display: block; font-size: 15px; color: #15242c; }
+.fer-folha .fer-ok { color: #2e9e6b; }
+
+/* formularios */
+.fer-folha .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.fer-folha .fisop input { width: 100%; border-radius: 11px; padding: 10px 11px; font-size: 16px; }
+.fer-folha .fseg { display: flex; flex-wrap: wrap; gap: 6px; }
+.fer-folha .fseg button {
+  flex: 1 1 auto; min-width: 64px; background: #fff; border: 1px solid #dfe4ea; border-radius: 9px; padding: 8px 6px;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: #44555e;
+}
+.fer-folha .fseg button.on { background: #15242c; border-color: #15242c; color: #fff; }
+.fer-folha .fseg.col button { flex: 1 1 100%; text-align: left; }
+.fer-folha .fseg.nrs { gap: 4px; flex-wrap: nowrap; }
+.fer-folha .fseg.nrs button { flex: 1 1 0; min-width: 0; padding: 10px 0; font-size: 13px; }
+.fer-folha .fseg.multi button { flex: 0 1 auto; }
+.fer-folha .fistag.fer-infec { border-color: #e8b4b1; }
+.fer-folha .fistag.fer-infec b { color: #c2302b; }
+
+/* fotos */
+.fer-folha .ffoto { margin-top: 8px; }
+.fer-folha .ffoto img { width: 100%; border-radius: 11px; display: block; border: 1px solid #e6eaf0; }
+.fer-folha .ffotob { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11.5px; color: #5f7079; }
+.fer-folha .ffotob label {
+  background: #fff; border: 1px solid #dfe4ea; border-radius: 9px; padding: 8px 12px; font-weight: 600; color: #44555e; cursor: pointer;
+}
+.fer-folha .ffotob input { display: none; }
+.fer-folha .fer-mini { margin-left: auto; padding: 0; border: 0; background: none; flex: none; }
+.fer-folha .fer-mini img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; display: block; border: 1px solid #e6eaf0; }
+.fer-grande {
+  position: fixed; inset: 0; z-index: 30; background: rgba(10, 18, 24, 0.88); border: 0; padding: 16px;
+  display: flex; align-items: center; justify-content: center;
+}
+.fer-grande img { max-width: 100%; max-height: 100%; border-radius: 12px; display: block; }
+
+/* avaliacoes */
+.fer-folha .fmed {
+  display: flex; align-items: flex-start; gap: 10px; background: #fff; border: 1px solid #e6eaf0; border-radius: 12px;
+  padding: 10px 11px; margin-bottom: 7px;
+}
+.fer-folha .fmed .fd { font-weight: 700; font-size: 12px; color: #15242c; min-width: 46px; }
+.fer-folha .fmed .fi { font-size: 11.5px; color: #5f7079; line-height: 1.55; flex: 1; overflow-wrap: anywhere; }
+.fer-folha .fmed .del { margin-left: 2px; font-size: 19px; }
+
+/* botoes do rodape */
+.fer-folha .sbtn.fer-apagar { background: #fff; color: #c2302b; border: 1px solid #e8b4b1; }
+.fer-folha .sbtn.fer-voltar { flex: 1; background: #fff; color: #44555e; border: 1px solid #dfe4ea; }

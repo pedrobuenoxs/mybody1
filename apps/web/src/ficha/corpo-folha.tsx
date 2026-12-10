@@ -138,8 +138,6 @@ export function FolhaSistema({ id, sys, papel, perfil, grava, fecha }: Props) {
       </ul>
 
       {medico && <RegistrarMedicao id={id} sys={sys} grava={grava} />}
-      {/* TODO(feridas e dor): o botao do legado #fbAbrir (achados, fotos) entra
-          na aba Corpo, perto do avatar, em outra fatia. */}
     </div>
   );
 }

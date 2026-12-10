@@ -8,6 +8,7 @@ import { useFicha } from "../FichaContexto";
 import { lePerfil, leSistemas, SISTEMAS, type Estado, type Sistema, type Sistemas } from "../chaves";
 import { FolhaSistema } from "../corpo-folha";
 import { CHAVE_SISTEMAS, clona, fisAplicaTodos, paraGravar } from "../corpo-sistemas";
+import { useFeridas } from "../feridas";
 import "./ficha-corpo.css";
 
 const Avatar3D = lazy(() => import("../../avatar/Avatar3D"));
@@ -17,6 +18,12 @@ export function Corpo() {
   const medico = papel === "medico";
   const perfil = lePerfil(dados["mybody_profile"]);
   const [aberto, setAberto] = useState<Sistema | null>(null);
+  /* feridas e dor presas na pele (botao, modo de marcar, folhas) */
+  const fer = useFeridas({ temCorpo: !!perfil, fechaSistema: () => setAberto(null) });
+  const escolhe = (id: Sistema | null) => {
+    setAberto(id);
+    if (id) fer.fecha();
+  };
 
   /* como no legado (ptOpen -> fisAplicaTodos): o estado de cada sistema segue
      a ultima avaliacao, salvo marcacao na mao. */
@@ -55,9 +62,9 @@ export function Corpo() {
   return (
     <section className="corpo-aba">
       {perfil ? (
-        <SemQuebrar reserva={<ListaSistemas sys={sys} abre={setAberto} />}>
+        <SemQuebrar reserva={<ListaSistemas sys={sys} abre={escolhe} />}>
           <Suspense fallback={<div className="palco vazio"><p>{medico ? "Carregando o corpo…" : "Carregando seu corpo…"}</p></div>}>
-            <Avatar3D dados={avatar} escolhido={aberto} aoEscolher={setAberto} aviso={medico ? "Carregando o corpo…" : "Carregando seu corpo…"} />
+            <Avatar3D dados={avatar} escolhido={aberto} aoEscolher={escolhe} pele={fer.pele} aviso={medico ? "Carregando o corpo…" : "Carregando seu corpo…"} />
           </Suspense>
         </SemQuebrar>
       ) : (
@@ -65,12 +72,13 @@ export function Corpo() {
           <div className="palco vazio">
             <p>O avatar aparece aqui depois do cadastro: sexo, data de nascimento, peso e altura.</p>
           </div>
-          <ListaSistemas sys={sys} abre={setAberto} />
+          <ListaSistemas sys={sys} abre={escolhe} />
         </>
       )}
       <p className="miudo corpo-dica">Toque num sistema para ver as avaliações.</p>
-      {/* TODO(feridas e dor): o botao "Feridas e dor" (legado #fbAbrir, achados e
-          fotos) entra aqui, em outra fatia. */}
+      {fer.botao}
+      {fer.aviso}
+      {fer.folha}
 
       {aberto && (
         /* como no legado: sem fundo escuro; tocar fora do sistema no avatar fecha */

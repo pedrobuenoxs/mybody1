@@ -7,7 +7,7 @@
    a pele translucida, o esqueleto de fundo e os orgaos dos 5 sistemas na
    posicao do Z-Anatomy, pintados pelo estado ja gravado na ficha. Arrastar
    gira; pinca (ou ctrl+roda) aproxima; tocar numa marca destaca o sistema. */
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -32,6 +32,7 @@ import {
   type Medida,
   type Vida,
 } from "./cena";
+import { MarcasNaPele, tocaNaPele, type PeleProps } from "../ficha/feridas-pele";
 
 const NOME: Record<Sistema, string> = { snc: "Neuro", cardio: "Cardio", resp: "Respir", gastro: "Gastro", renal: "Renal" };
 const COR_SISTEMA: Record<Sistema, string> = { snc: "#8b6fc4", cardio: "#d1495b", resp: "#4a90b8", gastro: "#c98a3e", renal: "#5aa87a" };
@@ -46,22 +47,25 @@ const TOQUE_PX = 7; /* abaixo disto e toque; acima, e giro (igual ao app antigo)
 const reduzMovimento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* escolhido / aoEscolher (opcionais): quem usa controla o sistema escolhido
-   (a ficha abre a folha do sistema). Sem eles, o avatar guarda sozinho. */
+   (a ficha abre a folha do sistema). Sem eles, o avatar guarda sozinho.
+   pele (opcional, so a ficha): feridas e dor presas na pele, e o modo de marcar. */
 export default function Avatar3D({
   dados,
   escolhido: escolhidoFora,
   aoEscolher,
   aviso = "Carregando seu corpo…",
+  pele,
 }: {
   dados: DadosDoAvatar;
   escolhido?: Sistema | null;
   aoEscolher?: (id: Sistema | null) => void;
   aviso?: string;
+  pele?: PeleProps;
 }) {
   const { perfil, estados } = dados;
   const chave = corpoChave(perfil);
   const anos = idade(perfil);
-  const pele = corDaPele(perfil);
+  const corPele = corDaPele(perfil);
   const cabelo = corDoCabelo(anos);
   const reduz = useMemo(reduzMovimento, []);
   const vida = useMemo(() => novaVida(respDaIdade(anos)), [anos]);
@@ -173,15 +177,20 @@ export default function Avatar3D({
           frameloop={!visivel ? "never" : reduz ? "demand" : "always"}
           camera={{ fov: 38, position: [0, 0, ZOOM], near: 0.1, far: 100 }}
           gl={{ antialias: true, alpha: true, powerPreference: "default" }}
-          onPointerMissed={() => toque() && escolhe(null)}
+          onPointerMissed={() => {
+            if (!toque()) return;
+            if (pele?.marcando) return pele.aoErrar(false);
+            escolhe(null);
+            pele?.aoNada?.();
+          }}
         >
           <Estudio />
-          <Controle gesto={gesto} vida={vida} reduz={reduz} parado={escolhido != null} invalida={invalida}>
+          <Controle gesto={gesto} vida={vida} reduz={reduz} parado={escolhido != null || !!pele?.marcando} invalida={invalida}>
             <Suspense fallback={null}>
-              <Corpo chave={chave} pele={pele} cabelo={cabelo} vestido={vestido} vida={vida} aoCarregar={() => setPronto(true)}>
+              <Corpo chave={chave} pele={corPele} cabelo={cabelo} vestido={vestido} vida={vida} achados={pele} toque={toque} aoCarregar={() => setPronto(true)}>
                 {!vestido && (
                   <Suspense fallback={null}>
-                    <Orgaos chave={chave} estados={estados} escolhido={escolhido} aoTocar={(id) => toque() && escolhe(id)} />
+                    <Orgaos chave={chave} estados={estados} escolhido={escolhido} marcando={!!pele?.marcando} aoTocar={(id) => toque() && escolhe(id)} />
                   </Suspense>
                 )}
               </Corpo>
@@ -298,6 +307,8 @@ function Corpo({
   cabelo,
   vestido,
   vida,
+  achados,
+  toque,
   aoCarregar,
   children,
 }: {
@@ -306,6 +317,8 @@ function Corpo({
   cabelo: string;
   vestido: boolean;
   vida: Vida;
+  achados?: PeleProps;
+  toque: () => boolean;
   aoCarregar: () => void;
   children: React.ReactNode;
 }) {
@@ -347,7 +360,9 @@ function Corpo({
 
   return (
     <group scale={escala} position={posicao}>
-      <primitive object={raiz} />
+      {/* marcando uma ferida ou dor, o corpo inteiro ouve o toque; so a pele vale */}
+      <primitive object={raiz} onClick={achados?.marcando ? (e: ThreeEvent<MouseEvent>) => toque() && tocaNaPele(e, raiz, achados) : undefined} />
+      {achados && <MarcasNaPele raiz={raiz} pele={achados} toque={toque} />}
       {children}
     </group>
   );
@@ -358,11 +373,13 @@ function Orgaos({
   chave,
   estados,
   escolhido,
+  marcando,
   aoTocar,
 }: {
   chave: string;
   estados: Record<Sistema, Estado>;
   escolhido: Sistema | null;
+  marcando: boolean;
   aoTocar: (id: Sistema) => void;
 }) {
   const anat = useLoader(GLTFLoader, `${BASE_3D}anatomia.glb`);
@@ -403,7 +420,7 @@ function Orgaos({
           {(pecas[id] ?? []).map((p) => (
             <mesh key={p.nome} name={p.nome} geometry={p.geo} material={mats[p.nome]} renderOrder={1} frustumCulled={false} />
           ))}
-          <Marca id={id} estado={estados[id]} pos={encaixaPonto(MARK_POS[id], enc)} escolhida={escolhido === id} aoTocar={aoTocar} />
+          <Marca id={id} estado={estados[id]} pos={encaixaPonto(MARK_POS[id], enc)} escolhida={escolhido === id} aoTocar={marcando ? null : aoTocar} />
         </group>
       ))}
     </group>
@@ -426,7 +443,8 @@ function Marca({
   estado: Estado;
   pos: [number, number, number];
   escolhida: boolean;
-  aoTocar: (id: Sistema) => void;
+  /* null: modo de marcar ferida, o toque vai para a pele */
+  aoTocar: ((id: Sistema) => void) | null;
 }) {
   const nucleo = useMemo(() => materialMarca(estado), [estado]);
   useEffect(() => () => nucleo.dispose(), [nucleo]);
@@ -438,14 +456,16 @@ function Marca({
         <spriteMaterial map={halo} transparent opacity={0.55} depthTest={false} depthWrite={false} />
       </sprite>
       <mesh geometry={esfera} material={nucleo} renderOrder={6} frustumCulled={false} scale={escolhida ? 1.45 : 1} />
-      <mesh
-        geometry={esferaToque}
-        visible={false}
-        onClick={(e) => {
-          e.stopPropagation();
-          aoTocar(id);
-        }}
-      />
+      {aoTocar && (
+        <mesh
+          geometry={esferaToque}
+          visible={false}
+          onClick={(e) => {
+            e.stopPropagation();
+            aoTocar(id);
+          }}
+        />
+      )}
       {escolhida && (
         <mesh geometry={anel} renderOrder={7} frustumCulled={false}>
           <meshBasicMaterial color={HEX[estado]} transparent opacity={0.92} depthTest={false} />
